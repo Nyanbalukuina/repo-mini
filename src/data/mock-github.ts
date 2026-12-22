@@ -1,39 +1,9 @@
 // UI検証用の架空のGitHubデータ。実際のユーザー情報やリポジトリ本文は使用しない。
-import type { DirectoryEntry, Repository } from '@/api/types';
+import type { DirectoryEntry, GithubInstallationRepositoriesResponse } from '@/api/types';
+import repositoriesFixture from './fixtures/installations-repositories.json';
 
-// リポジトリ一覧画面で利用する基本情報。
-export const mockRepositories: Repository[] = [
-  {
-    "id": "demo/mynote",
-    "owner": "demo",
-    "name": "mynote",
-    "description": "外出先で読み書きするメモと計画",
-    "private": true,
-    "default_branch": "main",
-    "language": "Markdown",
-    "updated_at": "2026-12-22T01:00:00Z"
-  },
-  {
-    "id": "demo/mobile-client",
-    "owner": "demo",
-    "name": "mobile-client",
-    "description": "多言語コード表示を試すサンプル",
-    "private": false,
-    "default_branch": "main",
-    "language": "TypeScript",
-    "updated_at": "2026-12-21T09:00:00Z"
-  },
-  {
-    "id": "demo/snippets",
-    "owner": "demo",
-    "name": "snippets",
-    "description": "よく使うコードのサンプル集",
-    "private": true,
-    "default_branch": "main",
-    "language": "Python",
-    "updated_at": "2026-12-19T08:00:00Z"
-  }
-];
+// GitHub Appのリポジトリ一覧レスポンスをJSONから読み込む。
+export const mockRepositoryResponse: GithubInstallationRepositoriesResponse = repositoriesFixture;
 
 // フォルダーの一覧情報。ファイル本文は別のデータとして保持する。
 const directoryEntries: Record<string, Record<string, DirectoryEntry[]>> = {

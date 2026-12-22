@@ -1,0 +1,34 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { DirectoryEntry } from '@/api/types';
+import { FileIcon, Icon, useBrowserTheme } from '@/components/browser-ui';
+
+// 1件のファイルまたはフォルダーの情報と選択状態を表示する。
+export default function ExplorerEntry({ entry, selected, onPress }: { entry: DirectoryEntry; selected: boolean; onPress: () => void }) {
+  const { colors } = useBrowserTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={entry.name + (entry.type === 'dir' ? ' フォルダーを開く' : ' ファイルを選択')}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, { borderBottomColor: colors.line, backgroundColor: selected ? colors.selected : pressed ? colors.raised : colors.background }]}
+    >
+      <View style={styles.iconWrap}><FileIcon entry={entry} /></View>
+      <Text numberOfLines={1} style={[styles.entryName, { color: selected ? colors.accent : colors.text }]}>{entry.name}</Text>
+      {entry.type === 'dir' ? (
+        <Icon name="forward" size={18} color={colors.subtle} />
+      ) : (
+        <Text style={[styles.size, { color: colors.subtle }]}>{entry.size < 1024 ? entry.size + ' B' : (entry.size / 1024).toFixed(1) + ' KB'}</Text>
+      )}
+    </Pressable>
+  );
+}
+
+// ファイル一覧の各行に適用するスタイル。
+const styles = StyleSheet.create({
+  row: { minHeight: 55, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: 5 },
+  iconWrap: { width: 32, alignItems: 'center' },
+  entryName: { flex: 1, minWidth: 0, fontSize: 14, fontWeight: '500' },
+  size: { fontSize: 12 },
+});
+

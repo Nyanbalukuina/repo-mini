@@ -1,3 +1,27 @@
+// GitHub REST APIが返すリポジトリ情報のうち、一覧取得で利用するフィールド。
+export interface GithubRepository {
+  id: number;
+  full_name: string;
+  name: string;
+  owner: {
+    login: string;
+    id: number;
+    avatar_url: string;
+    type: string;
+  };
+  private: boolean;
+  description: string | null;
+  language: string | null;
+  default_branch: string;
+  updated_at: string;
+}
+
+// GitHub Appのインストール単位のリポジトリ一覧レスポンス。
+export interface GithubInstallationRepositoriesResponse {
+  total_count: number;
+  repositories: GithubRepository[];
+}
+
 // APIから取得した情報を画面で扱うための共通型。
 export interface Repository {
   id: string;
