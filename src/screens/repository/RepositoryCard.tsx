@@ -1,3 +1,4 @@
+import { useSettings } from '@/providers/settings-provider';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Repository } from '@/api/types';
 import { Icon, useBrowserTheme } from '@/components/browser-ui';
@@ -8,11 +9,12 @@ const languageColors: Record<string, string> = { Markdown: '#8D98FF', TypeScript
 // 1件分のリポジトリ情報をカード形式で表示する。
 export default function RepositoryCard({ repository, onPress }: { repository: Repository; onPress: () => void }) {
   const { colors } = useBrowserTheme();
+  const { messages } = useSettings();
   const date = repository.updated_at.slice(0, 10).replaceAll('-', '/');
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={repository.name + ' を開く'}
+      accessibilityLabel={messages.openRepository(repository.name)}
       onPress={onPress}
       style={({ pressed }) => [styles.card, { borderColor: colors.line, backgroundColor: pressed ? colors.raised : colors.surface }]}
     >
@@ -26,7 +28,7 @@ export default function RepositoryCard({ repository, onPress }: { repository: Re
         </View>
         <View style={[styles.visibility, { borderColor: colors.line }]}>
           <Icon name={repository.private ? 'lock' : 'public'} size={13} color={colors.muted} />
-          <Text style={[styles.visibilityLabel, { color: colors.muted }]}>{repository.private ? 'Private' : 'Public'}</Text>
+          <Text style={[styles.visibilityLabel, { color: colors.muted }]}>{repository.private ? messages.private : messages.public}</Text>
         </View>
         <Icon name="forward" color={colors.subtle} size={18} />
       </View>
@@ -34,7 +36,7 @@ export default function RepositoryCard({ repository, onPress }: { repository: Re
       <View style={styles.cardFooter}>
         <View style={styles.metadata}>
           <View style={[styles.dot, { backgroundColor: languageColors[repository.language] ?? colors.accent }]} />
-          <Text style={[styles.metaText, { color: colors.muted }]}>{repository.language}</Text>
+          <Text style={[styles.metaText, { color: colors.muted }]}>{repository.language || messages.unknownLanguage}</Text>
         </View>
         <View style={styles.metadata}>
           <Icon name="branch" size={15} color={colors.subtle} />

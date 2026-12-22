@@ -1,0 +1,43 @@
+import type { Messages } from './en';
+
+// 英語表示と同じ項目を持つ日本語の翻訳文。
+export const ja: Messages = {
+  settings: '設定',
+  language: '言語',
+  appearance: '外観',
+  light: 'ライト',
+  dark: 'ダーク',
+  back: '戻る',
+  all: 'すべて',
+  private: '非公開',
+  public: '公開',
+  allRepositories: 'すべてのリポジトリ',
+  selectRepository: 'リポジトリを選択',
+  repositoryCount: (count) => count + ' 件',
+  noRepositories: '該当するリポジトリがありません',
+  openRepository: (name) => name + ' を開く',
+  unknownLanguage: '未分類',
+  rootFolder: 'ルートフォルダー',
+  searchFolder: 'このフォルダー内を検索',
+  clearSearch: '検索をクリア',
+  name: '名前',
+  itemCount: (count) => count + ' 項目',
+  noFiles: '表示できるファイルがありません',
+  openFolder: (name) => name + ' フォルダーを開く',
+  selectFile: (name) => name + ' ファイルを選択',
+  clearSelection: '選択を解除',
+  returnToRepositories: 'リポジトリ一覧へ戻る',
+  repositoryNotFound: 'リポジトリが見つかりません',
+  loading: '読み込み中...',
+  loadFailed: '取得できませんでした',
+  retry: '再試行',
+  refresh: '一覧を更新',
+  refreshing: '一覧を更新中',
+  errors: {
+    repositoriesFetchFailed: 'リポジトリ一覧を取得できませんでした。',
+    repositoriesResponseInvalid: 'リポジトリ一覧のレスポンス形式が正しくありません。',
+    repositoryOrBranchNotFound: 'リポジトリまたはブランチが見つかりません。',
+    folderNotFound: 'フォルダーが見つかりません。',
+  },
+};
+

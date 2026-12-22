@@ -1,3 +1,4 @@
+import { useSettings } from '@/providers/settings-provider';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { DirectoryEntry } from '@/api/types';
 import { FileIcon, Icon, useBrowserTheme } from '@/components/browser-ui';
@@ -5,10 +6,11 @@ import { FileIcon, Icon, useBrowserTheme } from '@/components/browser-ui';
 // 1件のファイルまたはフォルダーの情報と選択状態を表示する。
 export default function ExplorerEntry({ entry, selected, onPress }: { entry: DirectoryEntry; selected: boolean; onPress: () => void }) {
   const { colors } = useBrowserTheme();
+  const { messages } = useSettings();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={entry.name + (entry.type === 'dir' ? ' フォルダーを開く' : ' ファイルを選択')}
+      accessibilityLabel={entry.type === 'dir' ? messages.openFolder(entry.name) : messages.selectFile(entry.name)}
       accessibilityState={{ selected }}
       onPress={onPress}
       style={({ pressed }) => [styles.row, { borderBottomColor: colors.line, backgroundColor: selected ? colors.selected : pressed ? colors.raised : colors.background }]}

@@ -1,9 +1,11 @@
+import { useSettings } from '@/providers/settings-provider';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { directoryQueryOptions, repositoriesQueryOptions } from '@/api/github-queries';
 import type { DirectoryEntry } from '@/api/types';
 import { BrowserPage, useBrowserTheme } from '@/components/browser-ui';
+import AppHeader from '@/components/AppHeader';
 import { QueryFeedback } from '@/components/query-feedback';
 import ExplorerHeader from './ExplorerHeader';
 import ExplorerList from './ExplorerList';
@@ -15,11 +17,13 @@ interface ExplorerMainProps {
   onChangePath: (path: string) => void;
   onExit: () => void;
   onReturnToList: () => void;
+  onOpenSettings: () => void;
 }
 
 // エクスプローラー画面の取得状態、階層移動、ファイル選択を管理する。
-export default function ExplorerMain({ repositoryId, path, onChangePath, onExit, onReturnToList }: ExplorerMainProps) {
+export default function ExplorerMain({ repositoryId, path, onChangePath, onExit, onReturnToList, onOpenSettings }: ExplorerMainProps) {
   const { colors } = useBrowserTheme();
+  const { messages } = useSettings();
   const repositoryQuery = useQuery(repositoriesQueryOptions);
   const repository = repositoryQuery.data?.find((repo) => repo.id === repositoryId);
   const directoryQuery = useQuery(directoryQueryOptions(repositoryId ?? '', repository?.default_branch ?? '', path));
@@ -55,17 +59,19 @@ export default function ExplorerMain({ repositoryId, path, onChangePath, onExit,
   if (!repository) {
     return (
       <BrowserPage>
+        <AppHeader onOpenSettings={onOpenSettings} />
         <Pressable accessibilityRole="button" onPress={onReturnToList} style={styles.missing}>
-          <Text style={{ color: colors.accent }}>リポジトリ一覧へ戻る</Text>
+          <Text style={{ color: colors.accent }}>{messages.returnToRepositories}</Text>
         </Pressable>
         <QueryFeedback pending={repositoryQuery.isPending} error={repositoryQuery.error} onRetry={() => { void repositoryQuery.refetch(); }} />
-        {repositoryQuery.isSuccess && <Text style={[styles.empty, { color: colors.muted }]}>リポジトリが見つかりません</Text>}
+        {repositoryQuery.isSuccess && <Text style={[styles.empty, { color: colors.muted }]}>{messages.repositoryNotFound}</Text>}
       </BrowserPage>
     );
   }
 
   return (
     <BrowserPage>
+      <AppHeader onOpenSettings={onOpenSettings} />
       <ExplorerHeader repository={repository} segments={segments} query={query} onChangeQuery={setQuery} onOpenDirectory={openDirectory} onBack={goBack} />
       <ExplorerList
         entries={visible}

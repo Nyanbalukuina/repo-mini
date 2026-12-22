@@ -1,5 +1,6 @@
+import { useSettings } from '@/providers/settings-provider';
 import { Image } from 'expo-image';
-import { createContext, useContext, useState, type PropsWithChildren } from 'react';
+import type { PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, Text, View, type TextInputProps, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { DirectoryEntry } from '@/api/types';
@@ -17,26 +18,17 @@ const palettes = {
     accent: '#1768B8', accentBg: '#E1EFFC', selected: '#E3F0FD', folder: '#A66B17',
   },
 };
-type Mode = keyof typeof palettes;
-const BrowserTheme = createContext({ mode: 'dark' as Mode, colors: palettes.dark, toggle: () => {} });
-
-export function BrowserThemeProvider({ children }: PropsWithChildren) {
-  const [mode, setMode] = useState<Mode>('dark');
-  return (
-    <BrowserTheme.Provider value={{ mode, colors: palettes[mode], toggle: () => setMode((current) => current === 'dark' ? 'light' : 'dark') }}>
-      {children}
-    </BrowserTheme.Provider>
-  );
-}
-
+// 保存されたテーマ設定から共通の配色を取得する。
 export function useBrowserTheme() {
-  return useContext(BrowserTheme);
+  const { mode } = useSettings();
+  return { mode, colors: palettes[mode] };
 }
 
 // 外部フォントに依存しないシンプルなSVGアイコンを使用する。
 const icons = {
   repository: '<path d="M5 3h12a2 2 0 0 1 2 2v15H7a3 3 0 0 1-3-3V5a2 2 0 0 1 1-2Z"/><path d="M4 16h15M8 3v13M10 7h5"/>',
   search: '<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/>',
+  refresh: '<path d="M20 8a8.5 8.5 0 1 0 .2 7.3M20 3v5h-5"/>',
   back: '<path d="m14.5 5-7 7 7 7"/>',
   forward: '<path d="m9.5 5 7 7-7 7"/>',
   folder: '<path d="M3 6.5h6l2 2H21v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5Z" fill="currentColor" stroke="none"/><path d="M3 11h18" stroke="white" stroke-opacity=".26"/>',
@@ -48,6 +40,8 @@ const icons = {
   moon: '<path d="M20.5 14.4A8.8 8.8 0 0 1 9.6 3.5 9 9 0 1 0 20.5 14.4Z"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   code: '<path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/>',
+  settings: '<path d="M9.5 3h5l.6 2.7 1.7.9 2.6-1 2 3.5-2 1.7v2.4l2 1.7-2 3.5-2.6-1-1.7.9-.6 2.7h-5l-.6-2.7-1.7-.9-2.6 1-2-3.5 2-1.7v-2.4l-2-1.7 2-3.5 2.6 1 1.7-.9z"/><circle cx="12" cy="12" r="3"/>',
+  check: '<path d="m5 12 4.5 4.5L19 7"/>',
 } as const;
 
 export function Icon({ name, color, size = 22 }: { name: keyof typeof icons; color?: string; size?: number }) {
@@ -68,23 +62,40 @@ export function BrowserPage({ children }: PropsWithChildren) {
   );
 }
 
-export function ThemeButton() {
-  const { mode, colors, toggle } = useBrowserTheme();
+// 共通の正方形アイコンボタン。操作の意味はアクセシビリティラベルで伝える。
+export function IconButton({ name, label, onPress, active = false }: {
+  name: keyof typeof icons;
+  label: string;
+  onPress?: () => void;
+  active?: boolean;
+}) {
+  const { colors } = useBrowserTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={mode === 'dark' ? 'ライトモードに切り替え' : 'ダークモードに切り替え'} onPress={toggle} style={[styles.iconButton, { borderColor: colors.line, backgroundColor: colors.surface }]}>
-      <Icon name={mode === 'dark' ? 'sun' : 'moon'} size={20} />
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !onPress, selected: active }}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [styles.iconButton, {
+        borderColor: active ? colors.accent : colors.line,
+        backgroundColor: active ? colors.accentBg : pressed ? colors.raised : colors.surface,
+      }]}
+    >
+      <Icon name={name} size={20} color={active ? colors.accent : colors.muted} />
     </Pressable>
   );
 }
 
 export function SearchField({ value, onChangeText, placeholder }: Pick<TextInputProps, 'value' | 'onChangeText' | 'placeholder'>) {
+  const { messages } = useSettings();
   const { colors } = useBrowserTheme();
   return (
     <View style={[styles.search, { borderColor: colors.line, backgroundColor: colors.surface }]}>
       <Icon name="search" size={20} color={colors.subtle} />
       <TextInput accessibilityLabel={placeholder} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={colors.subtle} autoCapitalize="none" autoCorrect={false} style={[styles.input, { color: colors.text }]} />
       {!!value && (
-        <Pressable accessibilityLabel="検索をクリア" accessibilityRole="button" onPress={() => onChangeText?.('')} hitSlop={8}>
+        <Pressable accessibilityLabel={messages.clearSearch} accessibilityRole="button" onPress={() => onChangeText?.('')} hitSlop={8}>
           <Icon name="close" size={18} />
         </Pressable>
       )}

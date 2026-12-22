@@ -1,3 +1,4 @@
+import { useSettings } from '@/providers/settings-provider';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Repository } from '@/api/types';
 import { useBrowserTheme } from '@/components/browser-ui';
@@ -12,6 +13,7 @@ interface RepositoryListProps {
 // リポジトリカードの一覧と検索結果が空の場合の表示を担当する。
 export default function RepositoryList({ repositories, showEmpty, onSelectRepository }: RepositoryListProps) {
   const { colors } = useBrowserTheme();
+  const { messages } = useSettings();
   return (
     <>
       <View style={styles.list}>
@@ -20,7 +22,7 @@ export default function RepositoryList({ repositories, showEmpty, onSelectReposi
         ))}
       </View>
       {showEmpty && repositories.length === 0 && (
-        <Text style={[styles.empty, { color: colors.muted }]}>該当するリポジトリがありません</Text>
+        <Text style={[styles.empty, { color: colors.muted }]}>{messages.noRepositories}</Text>
       )}
     </>
   );

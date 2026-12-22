@@ -1,0 +1,43 @@
+// アプリ内の英語表示とアクセシビリティ文言。
+export const en = {
+  settings: 'Settings',
+  language: 'Language',
+  appearance: 'Appearance',
+  light: 'Light',
+  dark: 'Dark',
+  back: 'Back',
+  all: 'All',
+  private: 'Private',
+  public: 'Public',
+  allRepositories: 'All repositories',
+  selectRepository: 'Select repository',
+  repositoryCount: (count: number) => count + (count === 1 ? ' repo' : ' repos'),
+  noRepositories: 'No matching repositories',
+  openRepository: (name: string) => 'Open ' + name,
+  unknownLanguage: 'Unclassified',
+  rootFolder: 'Root folder',
+  searchFolder: 'Search this folder',
+  clearSearch: 'Clear search',
+  name: 'Name',
+  itemCount: (count: number) => count + (count === 1 ? ' item' : ' items'),
+  noFiles: 'No files to display',
+  openFolder: (name: string) => 'Open folder ' + name,
+  selectFile: (name: string) => 'Select file ' + name,
+  clearSelection: 'Clear selection',
+  returnToRepositories: 'Back to repositories',
+  repositoryNotFound: 'Repository not found',
+  loading: 'Loading...',
+  loadFailed: 'Could not load data',
+  retry: 'Retry',
+  refresh: 'Refresh',
+  refreshing: 'Refreshing',
+  errors: {
+    repositoriesFetchFailed: 'Could not load the repository list.',
+    repositoriesResponseInvalid: 'The repository list response is invalid.',
+    repositoryOrBranchNotFound: 'Repository or branch not found.',
+    folderNotFound: 'Folder not found.',
+  },
+};
+
+export type Messages = typeof en;
+

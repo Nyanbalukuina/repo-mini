@@ -1,25 +1,38 @@
-import { useQuery } from '@tanstack/react-query';
+// React
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
+// api
 import { repositoriesQueryOptions } from '@/api/github-queries';
-import { BrowserPage, Icon, ThemeButton, useBrowserTheme } from '@/components/browser-ui';
-import { QueryFeedback, RefreshButton } from '@/components/query-feedback';
+// tanstack
+import { useQuery } from '@tanstack/react-query';
+// screens
 import RepositoryFilter, { type Filter } from './RepositoryFilter';
 import RepositoryList from './RepositoryList';
+// components
+import { BrowserPage } from '@/components/browser-ui';
+import AppHeader from '@/components/AppHeader';
+import { QueryFeedback } from '@/components/query-feedback';
 
 // リポジトリ一覧画面の状態管理と画面構成を担当する。
-export default function RepositoryMain({ onSelectRepository }: { onSelectRepository: (repositoryId: string) => void }) {
-  const { colors } = useBrowserTheme();
-  const [query, setQuery] = useState('');
+export default function RepositoryMain({ onSelectRepository, onOpenSettings }: { onSelectRepository: (repositoryId: string) => void; onOpenSettings: () => void }) {
+  const [selectedRepositoryId, setSelectedRepositoryId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const repositoryQuery = useQuery(repositoriesQueryOptions);
 
-  // キャッシュされたデータから検索・公開範囲による絞り込みを行う。
-  const normalizedQuery = query.trim().toLowerCase();
-  const repositories = (repositoryQuery.data ?? []).filter((repo) => {
-    const matchesQuery = (repo.owner + '/' + repo.name + ' ' + repo.description).toLowerCase().includes(normalizedQuery);
-    return matchesQuery && (filter === 'all' || repo.private === (filter === 'private'));
-  });
+  // キャッシュされたデータを公開範囲で絞り込み、セレクトボックスの選択肢にする。
+  const availableRepositories = (repositoryQuery.data ?? []).filter(
+    (repo) => filter === 'all' || repo.private === (filter === 'private')
+  );
+  const selectedRepository = availableRepositories.find((repo) => repo.id === selectedRepositoryId);
+  const repositories = selectedRepository ? [selectedRepository] : availableRepositories;
+
+  // 公開範囲の変更で選択結果が矛盾しないよう、対象外の選択だけを解除する。
+  function changeFilter(value: Filter) {
+    setFilter(value);
+    if (selectedRepository && value !== 'all' && selectedRepository.private !== (value === 'private')) {
+      setSelectedRepositoryId(null);
+    }
+  }
 
   // 手動更新と再試行では同じ取得処理を呼び出す。
   function refresh() {
@@ -28,25 +41,18 @@ export default function RepositoryMain({ onSelectRepository }: { onSelectReposit
 
   return (
     <BrowserPage>
-      <View style={[styles.header, { borderBottomColor: colors.line }]}>
-        <View style={styles.brand}>
-          <View style={[styles.brandIcon, { backgroundColor: colors.accentBg }]}>
-            <Icon name="code" color={colors.accent} size={23} />
-          </View>
-          <Text style={[styles.brandText, { color: colors.text }]}>RepoMini</Text>
-        </View>
-        <ThemeButton />
-      </View>
+      <AppHeader onOpenSettings={onOpenSettings} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.heading}>
-          <Text style={[styles.title, { color: colors.text }]}>リポジトリ</Text>
-          <View style={styles.headingActions}>
-            {repositoryQuery.data && <Text style={[styles.count, { color: colors.subtle }]}>{repositories.length} 件</Text>}
-            <RefreshButton fetching={repositoryQuery.isFetching} onPress={refresh} />
-          </View>
-        </View>
-        <Text style={[styles.subtitle, { color: colors.muted }]}>閲覧するリポジトリを選択</Text>
-        <RepositoryFilter query={query} filter={filter} onChangeQuery={setQuery} onChangeFilter={setFilter} />
+        <RepositoryFilter
+          repositories={availableRepositories}
+          selectedRepositoryId={selectedRepository?.id ?? null}
+          filter={filter}
+          onChangeRepository={setSelectedRepositoryId}
+          onChangeFilter={changeFilter}
+          count={repositoryQuery.data === undefined ? undefined : repositories.length}
+          fetching={repositoryQuery.isFetching}
+          onRefresh={refresh}
+        />
         <QueryFeedback pending={repositoryQuery.isPending} error={repositoryQuery.error} onRetry={refresh} />
         <RepositoryList repositories={repositories} showEmpty={repositoryQuery.isSuccess} onSelectRepository={onSelectRepository} />
       </ScrollView>
@@ -54,17 +60,8 @@ export default function RepositoryMain({ onSelectRepository }: { onSelectReposit
   );
 }
 
-// 画面全体のヘッダーとレイアウトだけを管理する。
+// 画面本体のレイアウトを管理する。
 const styles = StyleSheet.create({
-  header: { paddingHorizontal: 20, paddingVertical: 15, borderBottomWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  brandIcon: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  brandText: { fontWeight: '700', fontSize: 16, letterSpacing: -0.3 },
-  content: { paddingHorizontal: 20, paddingTop: 26, paddingBottom: 32 },
-  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: 30, fontWeight: '700', letterSpacing: -0.9 },
-  headingActions: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  count: { fontSize: 13, fontWeight: '500' },
-  subtitle: { fontSize: 14, marginTop: 8, marginBottom: 22 },
+  content: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 32 },
 });
 

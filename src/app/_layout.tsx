@@ -1,9 +1,10 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { BrowserThemeProvider, useBrowserTheme } from '@/components/browser-ui';
+import { useBrowserTheme } from '@/components/browser-ui';
+import { SettingsProvider } from '@/providers/settings-provider';
 import { QueryProvider } from '@/providers/query-provider';
 
-// UI検証用の2画面を共通テーマとスタックナビゲーションで表示する。
+// 共通テーマで各画面のスタックナビゲーションを表示する。
 function BrowserStack() {
   const { mode, colors } = useBrowserTheme();
   return (
@@ -14,8 +15,8 @@ function BrowserStack() {
   );
 }
 
-// アプリ全体でテーマとAPIキャッシュを共有する。
+// アプリ全体で設定とAPIキャッシュを共有する。
 export default function RootLayout() {
-  return <QueryProvider><BrowserThemeProvider><BrowserStack /></BrowserThemeProvider></QueryProvider>;
+  return <QueryProvider><SettingsProvider><BrowserStack /></SettingsProvider></QueryProvider>;
 }
 

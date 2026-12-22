@@ -15,6 +15,7 @@ export default function Explore() {
         else router.replace('/');
       }}
       onReturnToList={() => router.replace('/')}
+      onOpenSettings={() => router.push('/settings')}
     />
   );
 }

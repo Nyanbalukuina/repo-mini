@@ -2,9 +2,11 @@ import { listMockDirectory, mockRepositoryResponse } from '@/data/mock-github';
 import { mockGithubFetch, MOCK_INSTALLATION_ID } from './mock-github-fetch';
 import type { DirectoryEntry, GithubInstallationRepositoriesResponse, GithubRepository, Repository } from './types';
 
-// 仮APIでも存在しないリソースの取得はエラーとして扱う。
+// APIエラーの種類を保持し、画面側で現在の言語に合わせて案内する。
+type GithubApiErrorCode = 'repositoriesFetchFailed' | 'repositoriesResponseInvalid' | 'repositoryOrBranchNotFound' | 'folderNotFound';
+
 export class GithubApiError extends Error {
-  constructor(message: string, public readonly status: number) {
+  constructor(message: string, public readonly status: number, public readonly code?: GithubApiErrorCode) {
     super(message);
     this.name = 'GithubApiError';
   }
@@ -24,7 +26,7 @@ function toRepository(repository: GithubRepository): Repository {
     description: repository.description ?? '',
     private: repository.private,
     default_branch: repository.default_branch,
-    language: repository.language ?? '未分類',
+    language: repository.language ?? '',
     updated_at: repository.updated_at,
   };
 }
@@ -48,14 +50,14 @@ export async function fetchInstallationRepositories(installationId: number, requ
     if (!response.ok) {
       const message = body && typeof body === 'object' && 'message' in body && typeof body.message === 'string'
         ? body.message
-        : 'リポジトリ一覧を取得できませんでした。';
-      throw new GithubApiError(message, response.status);
+        : 'Could not load the repository list.';
+      throw new GithubApiError(message, response.status, 'repositoriesFetchFailed');
     }
 
     // 想定するJSONレスポンス形式を確認してから画面用データへ変換する。
     if (!body || typeof body !== 'object' || !('total_count' in body) || typeof body.total_count !== 'number'
       || !('repositories' in body) || !Array.isArray(body.repositories)) {
-      throw new GithubApiError('リポジトリ一覧のレスポンス形式が正しくありません。', 502);
+      throw new GithubApiError('The repository list response is invalid.', 502, 'repositoriesResponseInvalid');
     }
     const payload = body as GithubInstallationRepositoriesResponse;
     repositories.push(...payload.repositories.map(toRepository));
@@ -75,7 +77,7 @@ export async function fetchDirectory(repositoryId: string, branch: string, path:
   await waitForResponse();
   const repository = mockRepositoryResponse.repositories.find((item) => item.full_name === repositoryId);
   if (!repository || repository.default_branch !== branch) {
-    throw new GithubApiError('リポジトリまたはブランチが見つかりません。', 404);
+    throw new GithubApiError('Repository or branch not found.', 404, 'repositoryOrBranchNotFound');
   }
 
   // ルート以外は親フォルダーに該当するディレクトリが存在するか確認する。
@@ -85,7 +87,7 @@ export async function fetchDirectory(repositoryId: string, branch: string, path:
       (entry) => entry.path === path && entry.type === 'dir'
     );
     if (!exists) {
-      throw new GithubApiError('フォルダーが見つかりません。', 404);
+      throw new GithubApiError('Folder not found.', 404, 'folderNotFound');
     }
   }
 
