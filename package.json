@@ -1,9 +1,10 @@
 {
-  "name": "github-mobile-ui",
+  "name": "repo-mini",
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.2.0",
+    "@tanstack/react-query": "^5.108.9",
     "expo": "~58.1.4",
     "expo-constants": "~58.0.16",
     "expo-device": "~58.0.5",

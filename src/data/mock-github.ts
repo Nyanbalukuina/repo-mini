@@ -1,25 +1,8 @@
 // UI検証用の架空のGitHubデータ。実際のユーザー情報やリポジトリ本文は使用しない。
-export interface MockRepository {
-  id: string;
-  owner: string;
-  name: string;
-  description: string;
-  private: boolean;
-  default_branch: string;
-  language: string;
-  updated_at: string;
-}
-
-export interface MockDirectoryEntry {
-  name: string;
-  path: string;
-  type: 'dir' | 'file';
-  size: number;
-  sha: string;
-}
+import type { DirectoryEntry, Repository } from '@/api/types';
 
 // リポジトリ一覧画面で利用する基本情報。
-export const mockRepositories: MockRepository[] = [
+export const mockRepositories: Repository[] = [
   {
     "id": "demo/mynote",
     "owner": "demo",
@@ -53,7 +36,7 @@ export const mockRepositories: MockRepository[] = [
 ];
 
 // フォルダーの一覧情報。ファイル本文は別のデータとして保持する。
-const directoryEntries: Record<string, Record<string, MockDirectoryEntry[]>> = {
+const directoryEntries: Record<string, Record<string, DirectoryEntry[]>> = {
   "demo/mynote": {
     "": [
       {
@@ -428,7 +411,7 @@ const fileContents: Record<string, Record<string, string>> = {
 };
 
 // 指定されたフォルダー直下の情報のみ返す。
-export function listMockDirectory(repositoryId: string, directoryPath = ''): MockDirectoryEntry[] {
+export function listMockDirectory(repositoryId: string, directoryPath = ''): DirectoryEntry[] {
   return directoryEntries[repositoryId]?.[directoryPath] ?? [];
 }
 

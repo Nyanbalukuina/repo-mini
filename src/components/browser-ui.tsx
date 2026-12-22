@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { createContext, useContext, useState, type PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, Text, View, type TextInputProps, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { type MockDirectoryEntry } from '@/data/mock-github';
+import type { DirectoryEntry } from '@/api/types';
 
 // UI検証で使用するライト・ダークテーマ。
 const palettes = {
@@ -116,7 +116,7 @@ const fileKinds: Record<string, { label: string; color: string }> = {
   sh: { label: '>_', color: '#9BD49A' },
 };
 
-export function FileIcon({ entry }: { entry: MockDirectoryEntry }) {
+export function FileIcon({ entry }: { entry: DirectoryEntry }) {
   const { mode, colors } = useBrowserTheme();
   if (entry.type === 'dir') return <Icon name="folder" color={colors.folder} size={25} />;
   const name = entry.name.toLowerCase();

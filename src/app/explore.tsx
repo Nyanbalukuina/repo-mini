@@ -2,23 +2,30 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BrowserPage, FileIcon, Icon, SearchField, ThemeButton, useBrowserTheme } from '@/components/browser-ui';
-import { listMockDirectory, mockRepositories, type MockDirectoryEntry } from '@/data/mock-github';
+import { directoryQueryOptions, repositoriesQueryOptions } from '@/api/github-queries';
+import type { DirectoryEntry } from '@/api/types';
+import { QueryFeedback, RefreshButton } from '@/components/query-feedback';
+import { useQuery } from '@tanstack/react-query';
 
 // 選んだ階層にあるメタデータだけを表示する。
 export default function ExplorerScreen() {
   const { colors } = useBrowserTheme();
   const { repositoryId, path = '' } = useLocalSearchParams<{ repositoryId?: string; path?: string }>();
-  const repository = mockRepositories.find((repo) => repo.id === repositoryId);
+  const repositoryQuery = useQuery(repositoriesQueryOptions);
+  const repository = repositoryQuery.data?.find((repo) => repo.id === repositoryId);
+  // フォルダー別の取得結果をキャッシュし、選択中のファイルは現在の一覧から取得する。
+  const directoryQuery = useQuery(directoryQueryOptions(repositoryId ?? '', repository?.default_branch ?? '', path));
   const [query, setQuery] = useState('');
-  const [selection, setSelection] = useState<MockDirectoryEntry | null>(null);
+  const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const segments = path ? path.split('/') : [];
-  const entries = repository ? listMockDirectory(repository.id, path) : [];
+  const entries = directoryQuery.data ?? [];
+  const selection = entries.find((entry) => entry.path === selectedPath);
   const visible = entries.filter((entry) => entry.name.toLowerCase().includes(query.trim().toLowerCase()));
 
   // パンくずと戻るボタンは同じフォルダー移動処理を使用する。
   function openDirectory(nextPath: string) {
     setQuery('');
-    setSelection(null);
+    setSelectedPath(null);
     router.setParams({ path: nextPath });
   }
   function goBack() {
@@ -31,13 +38,20 @@ export default function ExplorerScreen() {
     }
   }
 
+  // ディープリンクなどで一覧が未取得の場合も読み込み・エラー状態を表示する。
   if (!repository) {
-    return <BrowserPage><Pressable onPress={() => router.replace('/')} style={styles.missing}><Text style={{ color: colors.accent }}>リポジトリ一覧へ戻る</Text></Pressable></BrowserPage>;
+    return (
+      <BrowserPage>
+        <Pressable accessibilityRole="button" onPress={() => router.replace('/')} style={styles.missing}><Text style={{ color: colors.accent }}>リポジトリ一覧へ戻る</Text></Pressable>
+        <QueryFeedback pending={repositoryQuery.isPending} error={repositoryQuery.error} onRetry={() => { void repositoryQuery.refetch(); }} />
+        {repositoryQuery.isSuccess && <Text style={[styles.empty, { color: colors.muted }]}>リポジトリが見つかりません</Text>}
+      </BrowserPage>
+    );
   }
 
-  function selectEntry(entry: MockDirectoryEntry) {
+  function selectEntry(entry: DirectoryEntry) {
     if (entry.type === 'dir') openDirectory(entry.path);
-    else setSelection(entry);
+    else setSelectedPath(entry.path);
   }
 
   return (
@@ -66,9 +80,10 @@ export default function ExplorerScreen() {
       </View>
       <View style={[styles.listHeading, { borderTopColor: colors.line, borderBottomColor: colors.line, backgroundColor: colors.surface }]}>
         <Text style={[styles.column, { color: colors.muted }]}>名前</Text>
-        <Text style={[styles.column, { color: colors.subtle }]}>{visible.length} 項目</Text>
+        <View style={styles.listActions}>{directoryQuery.data && <Text style={[styles.column, { color: colors.subtle }]}>{visible.length} 項目</Text>}<RefreshButton fetching={directoryQuery.isFetching} onPress={() => { void directoryQuery.refetch(); }} /></View>
       </View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.rows} keyboardShouldPersistTaps="handled">
+        <QueryFeedback pending={directoryQuery.isPending} error={directoryQuery.error} onRetry={() => { void directoryQuery.refetch(); }} />
         {visible.map((entry) => {
           const selected = entry.path === selection?.path;
           return (
@@ -79,13 +94,13 @@ export default function ExplorerScreen() {
             </Pressable>
           );
         })}
-        {visible.length === 0 && <Text style={[styles.empty, { color: colors.muted }]}>表示できるファイルがありません</Text>}
+        {directoryQuery.isSuccess && visible.length === 0 && <Text style={[styles.empty, { color: colors.muted }]}>表示できるファイルがありません</Text>}
       </ScrollView>
       {selection && (
         <View style={[styles.selection, { backgroundColor: colors.surface, borderColor: colors.line }]}>
           <FileIcon entry={selection} />
           <View style={styles.selectionText}><Text style={[styles.selectedName, { color: colors.text }]} numberOfLines={1}>{selection.name}</Text><Text style={[styles.selectedPath, { color: colors.muted }]} numberOfLines={1}>{selection.path} · {selection.size} B</Text></View>
-          <Pressable accessibilityRole="button" accessibilityLabel="選択を解除" onPress={() => setSelection(null)} hitSlop={10}><Icon name="close" size={20} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="選択を解除" onPress={() => setSelectedPath(null)} hitSlop={10}><Icon name="close" size={20} /></Pressable>
         </View>
       )}
     </BrowserPage>
@@ -107,6 +122,7 @@ const styles = StyleSheet.create({
   crumb: { alignItems: 'center', flexDirection: 'row', gap: 5 },
   crumbText: { fontSize: 13, fontWeight: '600' },
   listHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 10, borderTopWidth: 1, borderBottomWidth: 1 },
+  listActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   column: { fontSize: 12, fontWeight: '600' },
   scroll: { flex: 1 },
   rows: { paddingHorizontal: 20, paddingBottom: 20 },

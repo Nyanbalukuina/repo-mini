@@ -1,5 +1,8 @@
 import { BrowserPage, Icon, SearchField, ThemeButton, useBrowserTheme } from '@/components/browser-ui';
-import { mockRepositories, type MockRepository } from '@/data/mock-github';
+import { repositoriesQueryOptions } from '@/api/github-queries';
+import type { Repository } from '@/api/types';
+import { QueryFeedback, RefreshButton } from '@/components/query-feedback';
+import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -13,7 +16,7 @@ type Filter = typeof filters[number]['value'];
 const languageColors: Record<string, string> = { Markdown: '#8D98FF', TypeScript: '#579DDE', Python: '#E0BC58' };
 
 // 一覧からリポジトリを選択すると、そのルートディレクトリを表示する。
-function RepositoryCard({ repository }: { repository: MockRepository }) {
+function RepositoryCard({ repository }: { repository: Repository }) {
   const { colors } = useBrowserTheme();
   const date = repository.updated_at.slice(0, 10).replaceAll('-', '/');
   return (
@@ -40,12 +43,14 @@ function RepositoryCard({ repository }: { repository: MockRepository }) {
   );
 }
 
+// APIの取得状態と検索・絞り込みの状態を管理する。
 export default function RepositoriesScreen() {
   const { colors } = useBrowserTheme();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  const repositoryQuery = useQuery(repositoriesQueryOptions);
   const normalizedQuery = query.trim().toLowerCase();
-  const repositories = mockRepositories.filter((repo) => {
+  const repositories = (repositoryQuery.data ?? []).filter((repo) => {
     const matchesQuery = (repo.owner + '/' + repo.name + ' ' + repo.description).toLowerCase().includes(normalizedQuery);
     return matchesQuery && (filter === 'all' || repo.private === (filter === 'private'));
   });
@@ -57,7 +62,7 @@ export default function RepositoriesScreen() {
         <ThemeButton />
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.heading}><Text style={[styles.title, { color: colors.text }]}>リポジトリ</Text><Text style={[styles.count, { color: colors.subtle }]}>{mockRepositories.length} 件</Text></View>
+        <View style={styles.heading}><Text style={[styles.title, { color: colors.text }]}>リポジトリ</Text><View style={styles.headingActions}>{repositoryQuery.data && <Text style={[styles.count, { color: colors.subtle }]}>{repositories.length} 件</Text>}<RefreshButton fetching={repositoryQuery.isFetching} onPress={() => { void repositoryQuery.refetch(); }} /></View></View>
         <Text style={[styles.subtitle, { color: colors.muted }]}>閲覧するリポジトリを選択</Text>
         <SearchField value={query} onChangeText={setQuery} placeholder="リポジトリを検索" />
         <View style={styles.filters}>
@@ -67,8 +72,9 @@ export default function RepositoriesScreen() {
             </Pressable>
           ))}
         </View>
+        <QueryFeedback pending={repositoryQuery.isPending} error={repositoryQuery.error} onRetry={() => { void repositoryQuery.refetch(); }} />
         <View style={styles.list}>{repositories.map((repository) => <RepositoryCard key={repository.id} repository={repository} />)}</View>
-        {repositories.length === 0 && <Text style={[styles.empty, { color: colors.muted }]}>該当するリポジトリがありません</Text>}
+        {repositoryQuery.isSuccess && repositories.length === 0 && <Text style={[styles.empty, { color: colors.muted }]}>該当するリポジトリがありません</Text>}
       </ScrollView>
     </BrowserPage>
   );
@@ -82,6 +88,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 26, paddingBottom: 32 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 30, fontWeight: '700', letterSpacing: -0.9 },
+  headingActions: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   count: { fontSize: 13, fontWeight: '500' },
   subtitle: { fontSize: 14, marginTop: 8, marginBottom: 22 },
   filters: { flexDirection: 'row', gap: 8, marginTop: 14, marginBottom: 22 },

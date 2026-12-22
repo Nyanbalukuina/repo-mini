@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "github-mobile-ui",
-    "slug": "github-mobile-ui",
+    "name": "RepoMini",
+    "slug": "repo-mini",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "githubmobileui",
+    "scheme": "repomini",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon"
