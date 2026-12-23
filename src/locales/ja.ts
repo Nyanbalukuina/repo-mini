@@ -22,8 +22,9 @@ export const ja: Messages = {
   itemCount: (count) => count + ' 項目',
   noFiles: '表示できるファイルがありません',
   openFolder: (name) => name + ' フォルダーを開く',
-  selectFile: (name) => name + ' ファイルを選択',
-  clearSelection: '選択を解除',
+  selectFile: (name) => name + ' ファイルを開く',
+  closeFile: 'ファイルを閉じる',
+  emptyFile: 'ファイルは空です',
   returnToRepositories: 'リポジトリ一覧へ戻る',
   repositoryNotFound: 'リポジトリが見つかりません',
   loading: '読み込み中...',
@@ -36,6 +37,7 @@ export const ja: Messages = {
     repositoriesResponseInvalid: 'リポジトリ一覧のレスポンス形式が正しくありません。',
     repositoryOrBranchNotFound: 'リポジトリまたはブランチが見つかりません。',
     folderNotFound: 'フォルダーが見つかりません。',
+    fileNotFound: 'ファイルが見つかりません。',
   },
 };
 

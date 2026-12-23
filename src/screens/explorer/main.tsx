@@ -27,16 +27,17 @@ export default function ExplorerMain({ repositoryId, path, onChangePath, onExit,
   const repositoryQuery = useQuery(repositoriesQueryOptions);
   const repository = repositoryQuery.data?.find((repo) => repo.id === repositoryId);
   const directoryQuery = useQuery(directoryQueryOptions(repositoryId ?? '', repository?.default_branch ?? '', path));
-  const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<DirectoryEntry | null>(null);
+  const [viewerVisible, setViewerVisible] = useState(false);
   const segments = path ? path.split('/') : [];
 
-  // 現在のフォルダーの一覧と選択中のファイルを取得する。
+  // 現在のフォルダーの一覧を取得する。
   const entries = directoryQuery.data ?? [];
-  const selection = entries.find((entry) => entry.path === selectedPath);
 
   // 階層の変更時はファイル選択を初期化する。
   function openDirectory(nextPath: string) {
-    setSelectedPath(null);
+    setViewerVisible(false);
+    setSelectedFile(null);
     onChangePath(nextPath);
   }
 
@@ -49,7 +50,10 @@ export default function ExplorerMain({ repositoryId, path, onChangePath, onExit,
   // ディレクトリの移動とファイル選択を振り分ける。
   function selectEntry(entry: DirectoryEntry) {
     if (entry.type === 'dir') openDirectory(entry.path);
-    else setSelectedPath(entry.path);
+    else {
+      setSelectedFile(entry);
+      setViewerVisible(true);
+    }
   }
 
   // ディープリンクなどで一覧が未取得の場合も読み込み・エラーを案内する。
@@ -72,7 +76,7 @@ export default function ExplorerMain({ repositoryId, path, onChangePath, onExit,
       <ExplorerHeader repository={repository} segments={segments} itemCount={directoryQuery.data?.length} fetching={directoryQuery.isFetching} onRefresh={() => { void directoryQuery.refetch(); }} onOpenDirectory={openDirectory} onBack={goBack} />
       <ExplorerList
         entries={entries}
-        selectedPath={selection?.path}
+        selectedPath={viewerVisible ? selectedFile?.path : undefined}
         pending={directoryQuery.isPending}
         error={directoryQuery.error}
         showEmpty={directoryQuery.isSuccess}
@@ -80,7 +84,7 @@ export default function ExplorerMain({ repositoryId, path, onChangePath, onExit,
         onSelectEntry={selectEntry}
         onRefresh={() => { void directoryQuery.refetch(); }}
       />
-      {selection && <SelectedFile entry={selection} onClear={() => setSelectedPath(null)} />}
+      <SelectedFile repositoryId={repository.id} branch={repository.default_branch} entry={selectedFile} visible={viewerVisible} onClose={() => setViewerVisible(false)} />
     </BrowserPage>
   );
 }

@@ -20,8 +20,9 @@ export const en = {
   itemCount: (count: number) => count + (count === 1 ? ' item' : ' items'),
   noFiles: 'No files to display',
   openFolder: (name: string) => 'Open folder ' + name,
-  selectFile: (name: string) => 'Select file ' + name,
-  clearSelection: 'Clear selection',
+  selectFile: (name: string) => 'Open file ' + name,
+  closeFile: 'Close file',
+  emptyFile: 'This file is empty',
   returnToRepositories: 'Back to repositories',
   repositoryNotFound: 'Repository not found',
   loading: 'Loading...',
@@ -34,6 +35,7 @@ export const en = {
     repositoriesResponseInvalid: 'The repository list response is invalid.',
     repositoryOrBranchNotFound: 'Repository or branch not found.',
     folderNotFound: 'Folder not found.',
+    fileNotFound: 'File not found.',
   },
 };
 

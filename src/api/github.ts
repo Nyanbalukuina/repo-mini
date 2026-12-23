@@ -1,9 +1,9 @@
-import { listMockDirectory, mockRepositoryResponse } from '@/data/mock-github';
+import { getMockFileContent, listMockDirectory, mockRepositoryResponse } from '@/data/mock-github';
 import { mockGithubFetch, MOCK_INSTALLATION_ID } from './mock-github-fetch';
 import type { DirectoryEntry, GithubInstallationRepositoriesResponse, GithubRepository, Repository } from './types';
 
 // APIエラーの種類を保持し、画面側で現在の言語に合わせて案内する。
-type GithubApiErrorCode = 'repositoriesFetchFailed' | 'repositoriesResponseInvalid' | 'repositoryOrBranchNotFound' | 'folderNotFound';
+type GithubApiErrorCode = 'repositoriesFetchFailed' | 'repositoriesResponseInvalid' | 'repositoryOrBranchNotFound' | 'folderNotFound' | 'fileNotFound';
 
 export class GithubApiError extends Error {
   constructor(message: string, public readonly status: number, public readonly code?: GithubApiErrorCode) {
@@ -72,13 +72,18 @@ export async function fetchRepositories(): Promise<Repository[]> {
   return fetchInstallationRepositories(MOCK_INSTALLATION_ID, mockGithubFetch);
 }
 
-// 指定リポジトリ・ブランチ・フォルダー直下の一覧だけを取得する。
-export async function fetchDirectory(repositoryId: string, branch: string, path: string): Promise<DirectoryEntry[]> {
-  await waitForResponse();
+// 仮APIで指定したリポジトリとブランチが存在するか確認する。
+function validateMockRepository(repositoryId: string, branch: string) {
   const repository = mockRepositoryResponse.repositories.find((item) => item.full_name === repositoryId);
   if (!repository || repository.default_branch !== branch) {
     throw new GithubApiError('Repository or branch not found.', 404, 'repositoryOrBranchNotFound');
   }
+}
+
+// 指定リポジトリ・ブランチ・フォルダー直下の一覧だけを取得する。
+export async function fetchDirectory(repositoryId: string, branch: string, path: string): Promise<DirectoryEntry[]> {
+  await waitForResponse();
+  validateMockRepository(repositoryId, branch);
 
   // ルート以外は親フォルダーに該当するディレクトリが存在するか確認する。
   if (path) {
@@ -92,5 +97,16 @@ export async function fetchDirectory(repositoryId: string, branch: string, path:
   }
 
   return listMockDirectory(repositoryId, path);
+}
+
+// 指定されたファイルの本文だけを仮APIから個別に取得する。
+export async function fetchFileContent(repositoryId: string, branch: string, path: string): Promise<string> {
+  await waitForResponse();
+  validateMockRepository(repositoryId, branch);
+  const content = getMockFileContent(repositoryId, path);
+  if (typeof content !== 'string') {
+    throw new GithubApiError('File not found.', 404, 'fileNotFound');
+  }
+  return content;
 }
 
