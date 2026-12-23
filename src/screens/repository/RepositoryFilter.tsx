@@ -1,6 +1,7 @@
+import UiText from '@/components/UiText';
 import { useSettings } from '@/providers/settings-provider';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { Repository } from '@/api/types';
 import { Icon, useBrowserTheme } from '@/components/browser-ui';
 import { RefreshButton } from '@/components/query-feedback';
@@ -58,7 +59,7 @@ export default function RepositoryFilter({ repositories, selectedRepositoryId, f
           style={[styles.select, { backgroundColor: colors.surface, borderColor: expanded && !isDisabled ? colors.accent : colors.line }]}
         >
           <Icon name="repository" size={19} color={colors.subtle} />
-          <Text style={[styles.selectText, { color: isDisabled ? colors.subtle : colors.text }]} numberOfLines={1}>{selectedLabel}</Text>
+          <UiText style={[styles.selectText, { color: isDisabled ? colors.subtle : colors.text }]} numberOfLines={1}>{selectedLabel}</UiText>
           <View style={{ transform: [{ rotate: expanded && !isDisabled ? '-90deg' : '90deg' }] }}>
             <Icon name="forward" size={19} color={colors.subtle} />
           </View>
@@ -78,8 +79,8 @@ export default function RepositoryFilter({ repositories, selectedRepositoryId, f
                   onPress={() => chooseRepository(option.id)}
                   style={({ pressed }) => [styles.option, { backgroundColor: isSelected ? colors.selected : pressed ? colors.raised : colors.surface, borderBottomColor: colors.line }]}
                 >
-                  <Text style={[styles.optionText, { color: isSelected ? colors.accent : colors.text }]} numberOfLines={1}>{option.label}</Text>
-                  {isSelected && <Text style={[styles.check, { color: colors.accent }]}>✓</Text>}
+                  <UiText style={[styles.optionText, { color: isSelected ? colors.accent : colors.text }]} numberOfLines={1}>{option.label}</UiText>
+                  {isSelected && <UiText style={[styles.check, { color: colors.accent }]}>✓</UiText>}
                 </Pressable>
               );
             })}
@@ -98,10 +99,10 @@ export default function RepositoryFilter({ repositories, selectedRepositoryId, f
               borderColor: filter === item ? colors.accent : colors.line,
             }]}
           >
-            <Text style={[styles.filterText, { color: filter === item ? colors.accent : colors.muted }]}>{messages[item]}</Text>
+            <UiText style={[styles.filterText, { color: filter === item ? colors.accent : colors.muted }]}>{messages[item]}</UiText>
           </Pressable>
         ))}
-        {count !== undefined && <Text style={[styles.count, { color: colors.subtle }]}>{messages.repositoryCount(count)}</Text>}
+        {count !== undefined && <UiText style={[styles.count, { color: colors.subtle }]}>{messages.repositoryCount(count)}</UiText>}
       </View>
     </>
   );
@@ -117,7 +118,7 @@ const styles = StyleSheet.create({
   option: { minHeight: 45, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   optionText: { flex: 1, fontSize: 14 },
   check: { fontSize: 16, fontWeight: '700' },
-  filters: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 10, marginBottom: 14 },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 7, marginTop: 10, marginBottom: 14 },
   count: { marginLeft: 'auto', fontSize: 13, fontWeight: '500' },
   filter: { paddingHorizontal: 13, paddingVertical: 7, borderRadius: 9, borderWidth: 1 },
   filterText: { fontSize: 13, fontWeight: '600' },

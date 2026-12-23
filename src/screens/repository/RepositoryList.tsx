@@ -1,5 +1,6 @@
+import UiText from '@/components/UiText';
 import { useSettings } from '@/providers/settings-provider';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { Repository } from '@/api/types';
 import { useBrowserTheme } from '@/components/browser-ui';
 import RepositoryCard from './RepositoryCard';
@@ -22,7 +23,7 @@ export default function RepositoryList({ repositories, showEmpty, onSelectReposi
         ))}
       </View>
       {showEmpty && repositories.length === 0 && (
-        <Text style={[styles.empty, { color: colors.muted }]}>{messages.noRepositories}</Text>
+        <UiText style={[styles.empty, { color: colors.muted }]}>{messages.noRepositories}</UiText>
       )}
     </>
   );

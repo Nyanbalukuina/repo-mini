@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import UiText from '@/components/UiText';
+import { StyleSheet, View } from 'react-native';
 import { useSettings } from '@/providers/settings-provider';
 import { Icon, IconButton, useBrowserTheme } from './browser-ui';
 
@@ -12,7 +13,7 @@ export default function AppHeader({ onOpenSettings }: { onOpenSettings?: () => v
         <View style={[styles.brandIcon, { backgroundColor: colors.accentBg }]}>
           <Icon name="code" color={colors.accent} size={23} />
         </View>
-        <Text style={[styles.brandText, { color: colors.text }]}>RepoMini</Text>
+        <UiText style={[styles.brandText, { color: colors.text }]}>RepoMini</UiText>
       </View>
       <IconButton name="settings" label={messages.settings} onPress={onOpenSettings} active={!onOpenSettings} />
     </View>

@@ -3,27 +3,37 @@ import { createContext, useContext, useEffect, useState, type PropsWithChildren 
 import { en, type Messages } from '@/locales/en';
 import { ja } from '@/locales/ja';
 
-// アプリ全体で共有する言語と表示テーマの設定。
+// アプリ全体で共有する言語、表示テーマ、文字サイズの設定。
 export type Language = 'en' | 'ja';
 export type ThemeMode = 'light' | 'dark';
+export type UiFontSize = 'small' | 'standard' | 'large';
+export const codeFontSizeRange = { min: 10, max: 20, default: 14 } as const;
 const languageKey = 'repomini.settings.language';
 const themeKey = 'repomini.settings.theme';
+const uiFontSizeKey = 'repomini.settings.uiFontSize';
+const codeFontSizeKey = 'repomini.settings.codeFontSize';
 const dictionaries: Record<Language, Messages> = { en, ja };
 
 interface SettingsContextValue {
   language: Language;
   mode: ThemeMode;
+  uiFontSize: UiFontSize;
+  codeFontSize: number;
   messages: Messages;
   setLanguage: (language: Language) => void;
   setMode: (mode: ThemeMode) => void;
+  setUiFontSize: (size: UiFontSize) => void;
+  setCodeFontSize: (size: number) => void;
 }
 
 const SettingsContext = createContext<SettingsContextValue | undefined>(undefined);
 
-// 起動時に言語・テーマを読み込み、初期設定は英語とライトモードにする。
+// 起動時に保存済みの設定を読み込む。
 export function SettingsProvider({ children }: PropsWithChildren) {
   const [language, updateLanguage] = useState<Language>('en');
   const [mode, updateMode] = useState<ThemeMode>('light');
+  const [uiFontSize, updateUiFontSize] = useState<UiFontSize>('standard');
+  const [codeFontSize, updateCodeFontSize] = useState<number>(codeFontSizeRange.default);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -31,12 +41,16 @@ export function SettingsProvider({ children }: PropsWithChildren) {
 
     async function restore() {
       try {
-        const values = new Map(await AsyncStorage.multiGet([languageKey, themeKey]));
+        const values = new Map(await AsyncStorage.multiGet([languageKey, themeKey, uiFontSizeKey, codeFontSizeKey]));
         if (!active) return;
         const savedLanguage = values.get(languageKey);
         const savedMode = values.get(themeKey);
+        const savedUiFontSize = values.get(uiFontSizeKey);
+        const savedCodeFontSize = Number(values.get(codeFontSizeKey));
         if (savedLanguage === 'en' || savedLanguage === 'ja') updateLanguage(savedLanguage);
         if (savedMode === 'light' || savedMode === 'dark') updateMode(savedMode);
+        if (savedUiFontSize === 'small' || savedUiFontSize === 'standard' || savedUiFontSize === 'large') updateUiFontSize(savedUiFontSize);
+        if (Number.isInteger(savedCodeFontSize) && savedCodeFontSize >= codeFontSizeRange.min && savedCodeFontSize <= codeFontSizeRange.max) updateCodeFontSize(savedCodeFontSize);
       } catch {
         // 読み込みに失敗した場合は初期設定で起動する。
       } finally {
@@ -63,9 +77,25 @@ export function SettingsProvider({ children }: PropsWithChildren) {
     });
   }
 
+  // UI文字サイズとコード文字サイズを個別に保存する。
+  function setUiFontSize(value: UiFontSize) {
+    updateUiFontSize(value);
+    void AsyncStorage.setItem(uiFontSizeKey, value).catch(() => {
+      console.warn('Could not save UI font size preference.');
+    });
+  }
+
+  function setCodeFontSize(value: number) {
+    if (!Number.isInteger(value) || value < codeFontSizeRange.min || value > codeFontSizeRange.max) return;
+    updateCodeFontSize(value);
+    void AsyncStorage.setItem(codeFontSizeKey, String(value)).catch(() => {
+      console.warn('Could not save code font size preference.');
+    });
+  }
+
   if (!ready) return null;
   return (
-    <SettingsContext.Provider value={{ language, mode, messages: dictionaries[language], setLanguage, setMode }}>
+    <SettingsContext.Provider value={{ language, mode, uiFontSize, codeFontSize, messages: dictionaries[language], setLanguage, setMode, setUiFontSize, setCodeFontSize }}>
       {children}
     </SettingsContext.Provider>
   );

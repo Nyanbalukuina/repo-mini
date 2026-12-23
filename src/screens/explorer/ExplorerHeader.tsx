@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import UiText from '@/components/UiText';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { Repository } from '@/api/types';
 import { Icon, IconButton, useBrowserTheme } from '@/components/browser-ui';
 import { RefreshButton } from '@/components/query-feedback';
@@ -22,10 +23,10 @@ export default function ExplorerHeader({ repository, segments, itemCount, fetchi
     <>
       <View style={styles.repositoryRow}>
         <IconButton name="back" label={messages.back} onPress={onBack} />
-        <Text style={[styles.repoName, { color: colors.text }]} numberOfLines={1} ellipsizeMode="tail">{repository.name}</Text>
+        <UiText style={[styles.repoName, { color: colors.text }]} numberOfLines={1} ellipsizeMode="tail">{repository.name}</UiText>
         <View style={[styles.branch, { backgroundColor: colors.accentBg }]}>
           <Icon name="branch" color={colors.accent} size={16} />
-          <Text style={[styles.branchLabel, { color: colors.accent }]} numberOfLines={1}>{repository.default_branch}</Text>
+          <UiText style={[styles.branchLabel, { color: colors.accent }]} numberOfLines={1}>{repository.default_branch}</UiText>
         </View>
         <RefreshButton fetching={fetching} onPress={onRefresh} />
       </View>
@@ -33,7 +34,7 @@ export default function ExplorerHeader({ repository, segments, itemCount, fetchi
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pathScroll} contentContainerStyle={styles.crumbs}>
           <Pressable accessibilityRole="button" accessibilityLabel={messages.rootFolder} onPress={() => onOpenDirectory('')} style={styles.crumb}>
             <Icon name="repository" size={17} color={segments.length ? colors.subtle : colors.accent} />
-            <Text style={[styles.crumbText, { color: segments.length ? colors.muted : colors.accent }]}>/</Text>
+            <UiText style={[styles.crumbText, { color: segments.length ? colors.muted : colors.accent }]}>/</UiText>
           </Pressable>
           {segments.map((segment, index) => {
             const isLast = index === segments.length - 1;
@@ -42,13 +43,13 @@ export default function ExplorerHeader({ repository, segments, itemCount, fetchi
               <View key={segmentPath} style={styles.crumb}>
                 <Icon name="forward" color={colors.subtle} size={15} />
                 <Pressable accessibilityRole="button" onPress={() => onOpenDirectory(segmentPath)}>
-                  <Text style={[styles.crumbText, { color: isLast ? colors.accent : colors.muted }]}>{segment}</Text>
+                  <UiText style={[styles.crumbText, { color: isLast ? colors.accent : colors.muted }]}>{segment}</UiText>
                 </Pressable>
               </View>
             );
           })}
         </ScrollView>
-        {itemCount !== undefined && <Text style={[styles.itemCount, { color: colors.subtle }]}>{messages.itemCount(itemCount)}</Text>}
+        {itemCount !== undefined && <UiText style={[styles.itemCount, { color: colors.subtle }]}>{messages.itemCount(itemCount)}</UiText>}
       </View>
     </>
   );

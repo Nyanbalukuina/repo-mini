@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { TokenStream } from 'prismjs';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useBrowserTheme } from '@/components/browser-ui';
+import { useSettings } from '@/providers/settings-provider';
 import { tokenizeCode } from '@/utils/code-highlighting';
 
 // ライト・ダークモードそれぞれの構文カラーを定義する。
@@ -41,16 +42,18 @@ function renderTokens(stream: TokenStream, palette: Record<string, string>): Rea
 // 行番号を左に固定し、コード本文を横スクロールできるようにする。
 export default function CodeViewer({ filename, content }: { filename: string; content: string }) {
   const { mode, colors } = useBrowserTheme();
+  const { codeFontSize } = useSettings();
+  const typography = { fontSize: codeFontSize, lineHeight: Math.round(codeFontSize * 22 / 14) };
   const code = content.replace(/\r\n?/g, '\n');
   const tokens = useMemo(() => tokenizeCode(filename, code), [filename, code]);
   const lineNumbers = useMemo(() => code.split('\n').map((_, index) => index + 1).join('\n'), [code]);
   return (
     <View style={styles.row}>
       <View style={[styles.gutter, { borderRightColor: colors.line }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Text style={[styles.code, styles.lineNumbers, { color: colors.subtle }]}>{lineNumbers}</Text>
+        <Text style={[styles.code, typography, styles.lineNumbers, { color: colors.subtle }]}>{lineNumbers}</Text>
       </View>
       <ScrollView horizontal nestedScrollEnabled style={styles.horizontal} contentContainerStyle={styles.source}>
-        <Text selectable style={[styles.code, { color: colors.text }]}>{renderTokens(tokens, syntaxColors[mode])}</Text>
+        <Text selectable style={[styles.code, typography, { color: colors.text }]}>{renderTokens(tokens, syntaxColors[mode])}</Text>
       </ScrollView>
     </View>
   );
@@ -63,5 +66,5 @@ const styles = StyleSheet.create({
   lineNumbers: { textAlign: 'right' },
   horizontal: { flex: 1, minWidth: 0 },
   source: { paddingLeft: 12 },
-  code: { fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), fontSize: 14, lineHeight: 22, includeFontPadding: false },
+  code: { fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), includeFontPadding: false },
 });

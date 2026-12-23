@@ -1,5 +1,6 @@
+import UiText from '@/components/UiText';
 import { useSettings } from '@/providers/settings-provider';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { Repository } from '@/api/types';
 import { Icon, useBrowserTheme } from '@/components/browser-ui';
 
@@ -23,26 +24,26 @@ export default function RepositoryCard({ repository, onPress }: { repository: Re
           <Icon name="repository" color={colors.accent} size={24} />
         </View>
         <View style={styles.repoTitle}>
-          <Text style={[styles.repoOwner, { color: colors.subtle }]}>{repository.owner}</Text>
-          <Text style={[styles.repoName, { color: colors.text }]} numberOfLines={1}>{repository.name}</Text>
+          <UiText style={[styles.repoOwner, { color: colors.subtle }]}>{repository.owner}</UiText>
+          <UiText style={[styles.repoName, { color: colors.text }]} numberOfLines={1}>{repository.name}</UiText>
         </View>
         <View style={[styles.visibility, { borderColor: colors.line }]}>
           <Icon name={repository.private ? 'lock' : 'public'} size={13} color={colors.muted} />
-          <Text style={[styles.visibilityLabel, { color: colors.muted }]}>{repository.private ? messages.private : messages.public}</Text>
+          <UiText style={[styles.visibilityLabel, { color: colors.muted }]}>{repository.private ? messages.private : messages.public}</UiText>
         </View>
         <Icon name="forward" color={colors.subtle} size={18} />
       </View>
-      <Text style={[styles.description, { color: colors.muted }]}>{repository.description}</Text>
+      <UiText style={[styles.description, { color: colors.muted }]}>{repository.description}</UiText>
       <View style={styles.cardFooter}>
         <View style={styles.metadata}>
           <View style={[styles.dot, { backgroundColor: languageColors[repository.language] ?? colors.accent }]} />
-          <Text style={[styles.metaText, { color: colors.muted }]}>{repository.language || messages.unknownLanguage}</Text>
+          <UiText style={[styles.metaText, { color: colors.muted }]}>{repository.language || messages.unknownLanguage}</UiText>
         </View>
         <View style={styles.metadata}>
           <Icon name="branch" size={15} color={colors.subtle} />
-          <Text style={[styles.metaText, { color: colors.muted }]}>{repository.default_branch}</Text>
+          <UiText style={[styles.metaText, { color: colors.muted }]}>{repository.default_branch}</UiText>
         </View>
-        <Text style={[styles.date, { color: colors.subtle }]}>{date}</Text>
+        <UiText style={[styles.date, { color: colors.subtle }]}>{date}</UiText>
       </View>
     </Pressable>
   );
@@ -59,7 +60,7 @@ const styles = StyleSheet.create({
   visibility: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingHorizontal: 7, borderWidth: 1, borderRadius: 6 },
   visibilityLabel: { fontSize: 10, fontWeight: '500' },
   description: { fontSize: 13, lineHeight: 20, marginTop: 13 },
-  cardFooter: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 15 },
+  cardFooter: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14, marginTop: 15 },
   metadata: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   dot: { width: 9, height: 9, borderRadius: 5 },
   metaText: { fontSize: 12 },

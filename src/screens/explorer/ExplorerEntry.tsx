@@ -1,5 +1,6 @@
+import UiText from '@/components/UiText';
 import { useSettings } from '@/providers/settings-provider';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { DirectoryEntry } from '@/api/types';
 import { Icon, useBrowserTheme } from '@/components/browser-ui';
 import FileIcon from '@/components/FileIcon';
@@ -17,11 +18,11 @@ export default function ExplorerEntry({ entry, selected = false, onPress }: { en
       style={({ pressed }) => [styles.row, { borderBottomColor: colors.line, backgroundColor: selected ? colors.selected : pressed ? colors.raised : colors.background }]}
     >
       <View style={styles.iconWrap}><FileIcon entry={entry} /></View>
-      <Text numberOfLines={1} style={[styles.entryName, { color: selected ? colors.accent : colors.text }]}>{entry?.name ?? '..'}</Text>
+      <UiText numberOfLines={1} style={[styles.entryName, { color: selected ? colors.accent : colors.text }]}>{entry?.name ?? '..'}</UiText>
       {entry?.type !== 'file' ? (
         <Icon name={entry ? 'forward' : 'back'} size={18} color={colors.subtle} />
       ) : (
-        <Text style={[styles.size, { color: colors.subtle }]}>{entry.size < 1024 ? entry.size + ' B' : (entry.size / 1024).toFixed(1) + ' KB'}</Text>
+        <UiText style={[styles.size, { color: colors.subtle }]}>{entry.size < 1024 ? entry.size + ' B' : (entry.size / 1024).toFixed(1) + ' KB'}</UiText>
       )}
     </Pressable>
   );

@@ -1,6 +1,7 @@
+import UiText from '@/components/UiText';
 import { useSettings } from '@/providers/settings-provider';
 import { useQuery } from '@tanstack/react-query';
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { fileContentQueryOptions } from '@/api/github-queries';
 import type { DirectoryEntry } from '@/api/types';
@@ -30,12 +31,12 @@ export default function SelectedFile({ repositoryId, branch, entry, visible, onC
             <>
               <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.line }]}>
                 <FileIcon entry={entry} />
-                <Text style={[styles.name, { color: colors.text }]} numberOfLines={1} ellipsizeMode="tail">{entry.name}</Text>
+                <UiText style={[styles.name, { color: colors.text }]} numberOfLines={1} ellipsizeMode="tail">{entry.name}</UiText>
                 <IconButton name="close" label={messages.closeFile} onPress={onClose} />
               </View>
               <ScrollView key={entry.path} style={styles.scroll} contentContainerStyle={styles.content}>
                 <QueryFeedback pending={contentQuery.isPending} error={contentQuery.error} onRetry={() => { void contentQuery.refetch(); }} />
-                {contentQuery.data === '' && <Text style={[styles.empty, { color: colors.muted }]}>{messages.emptyFile}</Text>}
+                {contentQuery.data === '' && <UiText style={[styles.empty, { color: colors.muted }]}>{messages.emptyFile}</UiText>}
                 {!!contentQuery.data && <CodeViewer filename={entry.name} content={contentQuery.data} />}
               </ScrollView>
             </>

@@ -1,7 +1,8 @@
+import UiText from '@/components/UiText';
 import { useSettings } from '@/providers/settings-provider';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { directoryQueryOptions, repositoriesQueryOptions } from '@/api/github-queries';
 import type { DirectoryEntry } from '@/api/types';
 import { BrowserPage, useBrowserTheme } from '@/components/browser-ui';
@@ -62,10 +63,10 @@ export default function ExplorerMain({ repositoryId, path, onChangePath, onExit,
       <BrowserPage>
         <AppHeader onOpenSettings={onOpenSettings} />
         <Pressable accessibilityRole="button" onPress={onReturnToList} style={styles.missing}>
-          <Text style={{ color: colors.accent }}>{messages.returnToRepositories}</Text>
+          <UiText style={{ color: colors.accent }}>{messages.returnToRepositories}</UiText>
         </Pressable>
         <QueryFeedback pending={repositoryQuery.isPending} error={repositoryQuery.error} onRetry={() => { void repositoryQuery.refetch(); }} />
-        {repositoryQuery.isSuccess && <Text style={[styles.empty, { color: colors.muted }]}>{messages.repositoryNotFound}</Text>}
+        {repositoryQuery.isSuccess && <UiText style={[styles.empty, { color: colors.muted }]}>{messages.repositoryNotFound}</UiText>}
       </BrowserPage>
     );
   }

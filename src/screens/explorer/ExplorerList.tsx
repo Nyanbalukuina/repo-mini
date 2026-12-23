@@ -1,5 +1,6 @@
+import UiText from '@/components/UiText';
 import { useSettings } from '@/providers/settings-provider';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import type { DirectoryEntry } from '@/api/types';
 import { useBrowserTheme } from '@/components/browser-ui';
 import { QueryFeedback } from '@/components/query-feedback';
@@ -28,7 +29,7 @@ export default function ExplorerList({ entries, selectedPath, pending, error, sh
         <ExplorerEntry key={entry.path} entry={entry} selected={entry.path === selectedPath} onPress={() => onSelectEntry(entry)} />
       ))}
       {showEmpty && entries.length === 0 && (
-        <Text style={[styles.empty, { color: colors.muted }]}>{messages.noFiles}</Text>
+        <UiText style={[styles.empty, { color: colors.muted }]}>{messages.noFiles}</UiText>
       )}
     </ScrollView>
   );

@@ -1,5 +1,6 @@
+import UiText from '@/components/UiText';
 import { useSettings } from '@/providers/settings-provider';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Icon, useBrowserTheme } from './browser-ui';
 import { GithubApiError } from '@/api/github';
 
@@ -12,15 +13,15 @@ export function QueryFeedback({ pending, error, onRetry }: {
   const { colors } = useBrowserTheme();
   const { messages } = useSettings();
   if (pending) {
-    return <View accessibilityLiveRegion="polite" style={styles.feedback}><ActivityIndicator color={colors.accent} /><Text style={[styles.message, { color: colors.muted }]}>{messages.loading}</Text></View>;
+    return <View accessibilityLiveRegion="polite" style={styles.feedback}><ActivityIndicator color={colors.accent} /><UiText style={[styles.message, { color: colors.muted }]}>{messages.loading}</UiText></View>;
   }
   if (!error) return null;
   return (
     <View accessibilityLiveRegion="polite" style={[styles.error, { borderColor: colors.line, backgroundColor: colors.surface }]}>
-      <Text style={[styles.message, { color: colors.text }]}>{messages.loadFailed}</Text>
-      <Text style={[styles.detail, { color: colors.muted }]}>{error instanceof GithubApiError && error.code ? messages.errors[error.code] : error.message}</Text>
+      <UiText style={[styles.message, { color: colors.text }]}>{messages.loadFailed}</UiText>
+      <UiText style={[styles.detail, { color: colors.muted }]}>{error instanceof GithubApiError && error.code ? messages.errors[error.code] : error.message}</UiText>
       <Pressable accessibilityRole="button" accessibilityLabel={messages.retry} onPress={onRetry} style={[styles.retry, { backgroundColor: colors.accentBg }]}>
-        <Text style={[styles.buttonText, { color: colors.accent }]}>{messages.retry}</Text>
+        <UiText style={[styles.buttonText, { color: colors.accent }]}>{messages.retry}</UiText>
       </Pressable>
     </View>
   );
