@@ -27,18 +27,15 @@ export default function ExplorerMain({ repositoryId, path, onChangePath, onExit,
   const repositoryQuery = useQuery(repositoriesQueryOptions);
   const repository = repositoryQuery.data?.find((repo) => repo.id === repositoryId);
   const directoryQuery = useQuery(directoryQueryOptions(repositoryId ?? '', repository?.default_branch ?? '', path));
-  const [query, setQuery] = useState('');
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const segments = path ? path.split('/') : [];
 
-  // 現在のフォルダーにある取得済みデータだけを検索対象とする。
+  // 現在のフォルダーの一覧と選択中のファイルを取得する。
   const entries = directoryQuery.data ?? [];
   const selection = entries.find((entry) => entry.path === selectedPath);
-  const visible = entries.filter((entry) => entry.name.toLowerCase().includes(query.trim().toLowerCase()));
 
-  // 階層の変更時はその画面の検索とファイル選択を初期化する。
+  // 階層の変更時はファイル選択を初期化する。
   function openDirectory(nextPath: string) {
-    setQuery('');
     setSelectedPath(null);
     onChangePath(nextPath);
   }
@@ -72,15 +69,14 @@ export default function ExplorerMain({ repositoryId, path, onChangePath, onExit,
   return (
     <BrowserPage>
       <AppHeader onOpenSettings={onOpenSettings} />
-      <ExplorerHeader repository={repository} segments={segments} query={query} onChangeQuery={setQuery} onOpenDirectory={openDirectory} onBack={goBack} />
+      <ExplorerHeader repository={repository} segments={segments} itemCount={directoryQuery.data?.length} fetching={directoryQuery.isFetching} onRefresh={() => { void directoryQuery.refetch(); }} onOpenDirectory={openDirectory} onBack={goBack} />
       <ExplorerList
-        entries={visible}
+        entries={entries}
         selectedPath={selection?.path}
-        hasData={directoryQuery.data !== undefined}
         pending={directoryQuery.isPending}
-        fetching={directoryQuery.isFetching}
         error={directoryQuery.error}
         showEmpty={directoryQuery.isSuccess}
+        onOpenParent={segments.length > 0 ? goBack : undefined}
         onSelectEntry={selectEntry}
         onRefresh={() => { void directoryQuery.refetch(); }}
       />

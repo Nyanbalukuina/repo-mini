@@ -1,7 +1,8 @@
 import { useSettings } from '@/providers/settings-provider';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { DirectoryEntry } from '@/api/types';
-import { FileIcon, Icon, useBrowserTheme } from '@/components/browser-ui';
+import { Icon, useBrowserTheme } from '@/components/browser-ui';
+import FileIcon from '@/components/FileIcon';
 
 // 選択されたファイルの名前、パス、サイズと選択解除操作を表示する。
 export default function SelectedFile({ entry, onClear }: { entry: DirectoryEntry; onClear: () => void }) {
