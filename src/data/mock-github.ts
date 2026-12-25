@@ -344,7 +344,7 @@ const directoryEntries: Record<string, Record<string, DirectoryEntry[]>> = {
 // 選択されたファイルの本文を取得するためのサンプル。SHAは検証用の識別子。
 const fileContents: Record<string, Record<string, string>> = {
   "demo/mynote": {
-    "README.md": "# mynote\n\n個人メモを管理するサンプルリポジトリです。\n\n## タスク\n\n- [x] アプリの仕様整理\n- [ ] UIデザインの検証\n- [ ] Markdown編集画面の確認\n\n> これはUI検証用の仮データです。\n\n| 項目 | 状態 |\n| --- | --- |\n| 認証 | 準備中 |\n| ファイル閲覧 | 検証予定 |\n\n```ts\nconst project = 'RepoMini UI';\nconsole.log(project);\n```\n",
+    "README.md": "# mynote\n\n個人メモを管理するサンプルリポジトリです。\n\n## タスク\n\n- [x] アプリの仕様整理\n- [ ] UIデザインの検証\n- [ ] Markdown編集画面の確認\n\n> これはUI検証用の仮データです。\n\n| 項目 | 状態 |\n| --- | --- |\n| 認証 | 準備中 |\n| ファイル閲覧 | 検証予定 |\n\n```ts\nconst project = 'RepoMini UI';\nconsole.log(project);\n```\n# mynote\n\n個人メモを管理するサンプルリポジトリです。\n\n## タスク\n\n- [x] アプリの仕様整理\n- [ ] UIデザインの検証\n- [ ] Markdown編集画面の確認\n\n> これはUI検証用の仮データです。\n\n| 項目 | 状態 |\n| --- | --- |\n| 認証 | 準備中 |\n| ファイル閲覧 | 検証予定 |\n\n```ts\nconst project = 'RepoMini UI';\nconsole.log(project);\n```\n# mynote\n\n個人メモを管理するサンプルリポジトリです。\n\n## タスク\n\n- [x] アプリの仕様整理\n- [ ] UIデザインの検証\n- [ ] Markdown編集画面の確認\n\n> これはUI検証用の仮データです。\n\n| 項目 | 状態 |\n| --- | --- |\n| 認証 | 準備中 |\n| ファイル閲覧 | 検証予定 |\n\n```ts\nconst project = 'RepoMini UI';\nconsole.log(project);\n```\n",
     "アプリアイデア/GitHubモバイルクライアント.md": "# GitHubモバイルクライアント\n\n## 目的\n\nスマートフォンからGitHub上のメモやコードを手軽に閲覧する。\n\n## MVP\n\n- [ ] ファイル一覧\n- [ ] コードの色分け\n- [ ] Markdownの編集\n",
     "アプリアイデア/画面構成.md": "# 画面構成\n\n1. リポジトリ一覧\n2. ファイルエクスプローラー\n3. Markdown・コード閲覧\n4. 設定\n",
     "調べもの/React Native.md": "# React Native\n\nExpoを利用してiOS・AndroidのUIを共通化する。\n\n## 参考\n\n- [Expo](https://expo.dev/)\n",
