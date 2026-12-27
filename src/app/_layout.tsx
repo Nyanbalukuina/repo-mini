@@ -1,3 +1,4 @@
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ActivityIndicator, Platform } from 'react-native';
 import { AuthProvider, useAuth } from '@/providers/auth-provider';
 import { Stack } from 'expo-router';
@@ -30,6 +31,6 @@ function BrowserStack() {
 
 // アプリ全体で設定とAPIキャッシュを共有する。
 export default function RootLayout() {
-  return <QueryProvider><SettingsProvider><AuthProvider><BrowserStack /></AuthProvider></SettingsProvider></QueryProvider>;
+  return <GestureHandlerRootView style={{ flex: 1 }}><QueryProvider><SettingsProvider><AuthProvider><BrowserStack /></AuthProvider></SettingsProvider></QueryProvider></GestureHandlerRootView>;
 }
 

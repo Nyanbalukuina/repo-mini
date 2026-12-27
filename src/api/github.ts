@@ -1,9 +1,11 @@
+import { fromByteArray, toByteArray } from 'base64-js';
 import { getMockFileContent, listMockDirectory, mockRepositoryResponse } from '@/data/mock-github';
 import { mockGithubFetch, MOCK_INSTALLATION_ID } from './mock-github-fetch';
 import type { DirectoryEntry, GithubRepository, Repository } from './types';
 
 // APIエラーの種類を保持し、画面側で現在の言語に合わせて案内する。
-type GithubApiErrorCode = 'network' | 'unauthorized' | 'forbidden' | 'rateLimit' | 'unsupported' | 'invalidContents'
+type GithubApiErrorCode = 'localStorage' | 'batchConflict' | 'cleanup' | 'conflict' | 'duplicate' | 'saveFailed' | 'invalidName' | 'saveUnknown'
+  | 'network' | 'unauthorized' | 'forbidden' | 'rateLimit' | 'unsupported' | 'invalidContents'
   | 'repositoriesFetchFailed' | 'repositoriesResponseInvalid' | 'repositoryOrBranchNotFound' | 'folderNotFound' | 'fileNotFound';
 
 export class GithubApiError extends Error {
@@ -21,6 +23,7 @@ async function waitForResponse() {
 // 生のレスポンスを画面表示と既存のフォルダー管理で利用する共通型に変換する。
 function toRepository(repository: GithubRepository): Repository {
   return {
+    githubId: repository.id,
     id: repository.full_name,
     owner: repository.owner.login,
     name: repository.name,
@@ -37,7 +40,7 @@ type GithubFetch = (url: string, init?: RequestInit) => Promise<Response>;
 export type GithubReader = (signal: AbortSignal) => GithubFetch;
 
 // 認証情報を送信する先は GitHub API に限定し、画面を離れたら通信を中止する。
-export function createGithubReader(access: string, onUnauthorized: () => void): GithubReader {
+export function transport(access: string, onUnauthorized: (() => void) | undefined, method: 'GET' | 'PUT' | 'POST' | 'PATCH'): GithubReader {
   return signal => async (url, init) => {
     if (!url.startsWith(origin + '/') || !access || signal.aborted) {
       throw new GithubApiError('Invalid request', 401, 'unauthorized');
@@ -51,9 +54,9 @@ export function createGithubReader(access: string, onUnauthorized: () => void): 
       headers.set('Authorization', 'Bearer ' + access);
       headers.set('User-Agent', 'RepoMini');
       headers.set('X-GitHub-Api-Version', '2026-03-10');
-      const response = await fetch(url, { method: 'GET', headers, signal: controller.signal });
+      const response = await fetch(url, { method, body: init?.body, headers, signal: controller.signal });
       if (response.status === 401) {
-        if (!signal.aborted) onUnauthorized();
+        if (!signal.aborted) onUnauthorized?.();
         throw new GithubApiError('Unauthorized', 401, 'unauthorized');
       }
       if (response.status === 403 || response.status === 429) {
@@ -69,6 +72,11 @@ export function createGithubReader(access: string, onUnauthorized: () => void): 
       signal.removeEventListener('abort', abort);
     }
   };
+}
+
+// 通常の取得処理には読み取り専用の通信だけを渡す。
+export function createGithubReader(access: string, onUnauthorized: () => void) {
+  return transport(access, onUnauthorized, 'GET');
 }
 
 // インストールとリポジトリの一覧でページ取得と応答検証を共有する。
@@ -111,20 +119,12 @@ export async function fetchRepositories(request?: GithubFetch): Promise<Reposito
 }
 
 // 日本語・空白・記号を含むパスとブランチ名を個別にエンコードする。
-async function contents(request: GithubFetch, repo: string, branch: string, path: string, file: boolean) {
+function contentsUrl(repo: string, path: string) {
   const segments = [...repo.split('/'), 'contents', ...(path ? path.split('/') : [])];
   if (segments.some(item => !item || item === '.' || item === '..')) {
     throw new GithubApiError('Invalid path', 400, 'invalidContents');
   }
-  const url = origin + '/repos/' + segments.map(encodeURIComponent).join('/') + '?ref=' + encodeURIComponent(branch);
-  const response = await request(url, {
-    headers: { Accept: file ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' },
-  });
-  if (!response.ok) {
-    const missing = file ? 'fileNotFound' : path ? 'folderNotFound' : 'repositoryOrBranchNotFound';
-    throw new GithubApiError('Contents unavailable', response.status, response.status === 404 ? missing : 'network');
-  }
-  return response;
+  return origin + '/repos/' + segments.map(encodeURIComponent).join('/');
 }
 
 // 仮APIで指定したリポジトリとブランチが存在するか確認する。
@@ -138,7 +138,11 @@ function validateMockRepository(repositoryId: string, branch: string) {
 // 指定リポジトリ・ブランチ・フォルダー直下の一覧だけを取得する。
 export async function fetchDirectory(repositoryId: string, branch: string, path: string, request?: GithubFetch): Promise<DirectoryEntry[]> {
   if (request) {
-    const response = await contents(request, repositoryId, branch, path, false);
+    const response = await request(contentsUrl(repositoryId, path) + '?ref=' + encodeURIComponent(branch));
+    if (!response.ok) {
+      const missing = path ? 'folderNotFound' : 'repositoryOrBranchNotFound';
+      throw new GithubApiError('Directory unavailable', response.status, response.status === 404 ? missing : 'network');
+    }
     const entries = await response.json().catch(() => null);
     if (!Array.isArray(entries)) throw new GithubApiError('Invalid directory', 422, 'invalidContents');
     // シンボリックリンクとサブモジュールを除き、表示に必要な情報を検証する。
@@ -171,15 +175,29 @@ export async function fetchDirectory(repositoryId: string, branch: string, path:
 }
 
 // 選択したファイルのみを UTF-8 で読み込み、バイナリは表示しない。
-export async function fetchFileContent(repositoryId: string, branch: string, path: string, request?: GithubFetch): Promise<string> {
+export async function fetchFileContent(repositoryId: string, branch: string, entry: DirectoryEntry, request?: GithubFetch): Promise<string> {
+  const { path, sha } = entry;
   if (request) {
     // 既知の画像・動画・圧縮ファイルは本文をダウンロードしない。
     if (/\.(?:png|jpe?g|gif|webp|heic|avif|ico|pdf|mp[34]|mov|zip|gz|7z|woff2?|ttf|exe|wasm)$/i.test(path)) {
       throw new GithubApiError('Binary file', 415, 'unsupported');
     }
-    const response = await contents(request, repositoryId, branch, path, true);
-    const text = await response.text();
-    if (text.includes('\0') || text.startsWith('%PDF-')) throw new GithubApiError('Binary file', 415, 'unsupported');
+    // 一覧で選んだ SHA の本文を読み、保存時の競合判定と同じ版に固定する。
+    const repo = repositoryId.split('/').map(encodeURIComponent).join('/');
+    const response = await request(origin + '/repos/' + repo + '/git/blobs/' + encodeURIComponent(sha));
+    if (!response.ok) throw new GithubApiError('Blob unavailable', response.status, response.status === 404 ? 'fileNotFound' : 'network');
+    const blob = await response.json();
+    if (blob.sha !== sha || blob.encoding !== 'base64' || typeof blob.content !== 'string') {
+      throw new GithubApiError('Invalid blob', 422, 'invalidContents');
+    }
+    // UTF-8 の再変換で一致しないデータは編集させず、先頭の BOM も保持する。
+    const encoded = blob.content.replace(/\s/g, '');
+    const bytes = toByteArray(encoded);
+    const bom = bytes[0] === 239 && bytes[1] === 187 && bytes[2] === 191;
+    const text = (bom ? '\uFEFF' : '') + new TextDecoder().decode(bytes.subarray(bom ? 3 : 0));
+    if (text.includes('\0') || text.startsWith('%PDF-') || fromByteArray(new TextEncoder().encode(text)) !== encoded) {
+      throw new GithubApiError('Unsupported encoding', 415, 'unsupported');
+    }
     return text;
   }
 
@@ -193,3 +211,48 @@ export async function fetchFileContent(repositoryId: string, branch: string, pat
   return content;
 }
 
+// 既存ファイルのパスと SHA は編集開始時の値を使い、新規作成では SHA を送らない。
+export interface FileChange {
+  repositoryId: string;
+  branch: string;
+  folder: string;
+  name: string;
+  text: string;
+  original: DirectoryEntry | null;
+}
+
+// 現在のフォルダー直下に作成できるファイル名だけを受け付ける。
+export function validFilename(name: string) {
+  return !!name.trim() && name !== '.' && name !== '..' && !/[/\\\x00-\x1f\x7f]/.test(name);
+}
+
+// 明示的な保存操作につき一度だけ Contents API へ送信し、成功した版を返す。
+export function createFileSaver(access: string) {
+  const put = transport(access, undefined, 'PUT');
+  return async (change: FileChange, signal: AbortSignal): Promise<DirectoryEntry> => {
+    const { repositoryId, branch, folder, name, text, original } = change;
+    if (!original && !validFilename(name)) throw new GithubApiError('Invalid name', 400, 'invalidName');
+    if (original && !original.sha) throw new GithubApiError('Missing SHA', 409, 'conflict');
+    const path = original?.path ?? (folder ? folder + '/' + name : name);
+    if (text.includes('\0')) throw new GithubApiError('Binary file', 415, 'unsupported');
+    const bytes = new TextEncoder().encode(text);
+    const response = await put(signal)(contentsUrl(repositoryId, path), {
+      headers: { 'Content-Type': 'application/json', Accept: 'application/vnd.github+json' },
+      body: JSON.stringify({
+        message: (original ? 'Update ' : 'Create ') + path,
+        branch, sha: original?.sha, content: fromByteArray(bytes),
+      }),
+    });
+    if (response.status === 409 || (original && response.status === 404)) {
+      throw new GithubApiError('Conflict', response.status, 'conflict');
+    }
+    // GitHub は同名ファイルへの SHA なしの書き込みを 422 で拒否する。
+    const result = await response.json().catch(() => null);
+    if (!response.ok) {
+      const duplicate = !original && response.status === 422 && /\bsha\b|already exists/i.test(result?.message ?? '');
+      throw new GithubApiError('Save rejected', response.status, duplicate ? 'duplicate' : 'saveFailed');
+    }
+    if (!result?.content?.sha || !result.commit?.sha) throw new GithubApiError('Unknown result', 502, 'saveUnknown');
+    return { name: original?.name ?? name, path, type: 'file', size: bytes.length, sha: result.content.sha };
+  };
+}

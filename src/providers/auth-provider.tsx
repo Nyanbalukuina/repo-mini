@@ -1,4 +1,5 @@
-import { createGithubReader, type GithubReader } from '@/api/github';
+import { createCommitter } from '@/api/github-commit';
+import { createFileSaver, createGithubReader, type GithubReader } from '@/api/github';
 import { useQueryClient } from '@tanstack/react-query';
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
@@ -8,10 +9,14 @@ import { account, AuthError, authorize, clientId, renew, type AuthIssue, type Cr
 // Web は従来のモック閲覧のみとし、端末の認証情報を扱わない。
 const mobile = Platform.OS !== 'web';
 const key = 'repomini.github.' + clientId;
-type Session = { login: string; tokens: Credentials };
+type Session = { userId: number; login: string; tokens: Credentials };
 type AuthState = {
   login?: string;
+  userId?: number;
+  commitFiles?: ReturnType<typeof createCommitter>;
   reader?: GithubReader;
+  saveFile?: ReturnType<typeof createFileSaver>;
+  editing: React.MutableRefObject<boolean>;
   loading: boolean;
   busy: boolean;
   code?: string;
@@ -33,6 +38,7 @@ async function secure<T>(operation: () => Promise<T>) {
 // 保存処理と削除処理を順番に実行し、ログアウト後の書き戻しを防ぐ。
 export function AuthProvider({ children }: PropsWithChildren) {
   const cache = useQueryClient();
+  const editing = useRef(false);
   const active = useRef<AbortController | null>(null);
   const committing = useRef(false);
   const writes = useRef(Promise.resolve());
@@ -110,8 +116,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       }
       if (signal.aborted) return;
       savedSession = true;
-      const login = await account(tokens, signal);
-      if (!signal.aborted) setSession({ login, tokens });
+      const identity = await account(tokens, signal);
+      if (!signal.aborted) setSession({ ...identity, tokens });
     } catch (error) {
       if (signal.aborted) return;
       let reason: AuthIssue = error instanceof AuthError ? error.issue : 'network';
@@ -120,7 +126,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
         try { await persist(); } catch { reason = 'storage'; }
       }
       if (signal.aborted) return;
-      if (action !== 'logout') {
+      // 編集中の再認証失敗では本文を残し、再ログイン前にコピーできるようにする。
+      if (action !== 'logout' && !editing.current) {
         cache.clear();
         setSession(undefined);
       }
@@ -163,9 +170,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
     if (!active.current) void run('restore');
   }) : undefined;
 
-  // 画面にはトークンの代わりに読み取り専用の通信処理を渡す。
+  // モバイルの認証済みセッションだけにファイル保存を許可する。
+  const saveFile = mobile && session ? createFileSaver(session.tokens.access) : undefined;
   return <AuthContext.Provider value={{
-    reader, login: session?.login, loading, busy, code, issue, cancel,
+    userId: session?.userId, commitFiles: mobile && session ? createCommitter(session.tokens.access) : undefined,
+    reader, saveFile, editing, login: session?.login, loading, busy, code, issue, cancel,
     progress, resume: canResume ? () => void run('restore') : undefined,
     start: () => void run('start'), logout: () => void run('logout'),
   }}>{children}</AuthContext.Provider>;

@@ -24,6 +24,7 @@ export interface GithubInstallationRepositoriesResponse {
 
 // APIから取得した情報を画面で扱うための共通型。
 export interface Repository {
+  githubId: number;
   id: string;
   owner: string;
   name: string;
@@ -32,6 +33,13 @@ export interface Repository {
   default_branch: string;
   language: string;
   updated_at: string;
+}
+
+// 削除を取り消した時に編集内容も戻せるよう、本文と削除予定を別々に保持する。
+export interface PendingChange {
+  entry: DirectoryEntry;
+  text?: string;
+  deleted: boolean;
 }
 
 export interface DirectoryEntry {

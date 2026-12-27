@@ -1,3 +1,5 @@
+import { useAuth } from '@/providers/auth-provider';
+import TextEditor from './TextEditor';
 import UiText from '@/components/UiText';
 import { useSettings } from '@/providers/settings-provider';
 import { useCallback, useMemo, useRef, useState } from 'react';
@@ -21,28 +23,26 @@ interface SelectedFileProps {
   repositoryId: string;
   branch: string;
   entry: DirectoryEntry | null;
-  visible: boolean;
+  folder: string;
+  onSaved: (entry: DirectoryEntry) => void;
   onClose: () => void;
 }
 
-// 選択したファイルを下からスライドする全画面モーダルで閲覧する。
-export default function SelectedFile({ repositoryId, branch, entry, visible, onClose }: SelectedFileProps) {
-  const { colors } = useBrowserTheme();
-  const { messages } = useSettings();
+// 同じモーダルで閲覧と編集を切り替え、Android の戻る操作も確認の対象にする。
+export default function SelectedFile({ repositoryId, branch, folder, entry, onSaved, onClose }: SelectedFileProps) {
+  const [draft, setDraft] = useState<string | null>(entry ? null : '');
+  const editor = useRef<{ close: () => void }>(null);
   return (
-    <Modal visible={visible && entry !== null} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
+    <Modal visible animationType="slide" presentationStyle="fullScreen"
+      onRequestClose={() => { if (draft !== null) editor.current?.close(); else onClose(); }}>
       <SafeAreaProvider>
         <BrowserPage>
-          {entry && (
-            <>
-              <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.line }]}>
-                <FileIcon entry={entry} />
-                <UiText style={[styles.name, { color: colors.text }]} numberOfLines={1} ellipsizeMode="tail">{entry.name}</UiText>
-                <IconButton name="close" label={messages.closeFile} onPress={onClose} />
-              </View>
-              <FileContents key={JSON.stringify([repositoryId, branch, entry.path, visible])}
-                repositoryId={repositoryId} branch={branch} entry={entry} visible={visible} />
-            </>
+          {draft !== null ? (
+            <TextEditor ref={editor} repositoryId={repositoryId} branch={branch} folder={folder} original={entry} initial={draft}
+              onCancel={() => { if (entry) setDraft(null); else onClose(); }}
+              onSaved={saved => { onSaved(saved); setDraft(null); }} />
+          ) : entry && (
+            <FileContents repositoryId={repositoryId} branch={branch} entry={entry} onClose={onClose} onEdit={setDraft} />
           )}
         </BrowserPage>
       </SafeAreaProvider>
@@ -50,11 +50,14 @@ export default function SelectedFile({ repositoryId, branch, entry, visible, onC
   );
 }
 
-// Markdownを開き直すたびにプレビューから表示し、取得済みの本文を両タブで共有する。
-function FileContents({ repositoryId, branch, entry, visible }: Omit<SelectedFileProps, 'entry' | 'onClose'> & { entry: DirectoryEntry }) {
+// 編集開始時に表示中の本文を複製し、取得済みの版を保持する。
+function FileContents({ repositoryId, branch, entry, onClose, onEdit }: Pick<SelectedFileProps, 'repositoryId' | 'branch' | 'onClose'> & {
+  entry: DirectoryEntry; onEdit: (text: string) => void;
+}) {
   const { colors } = useBrowserTheme();
   const { messages } = useSettings();
-  const contentQuery = useFileContent(repositoryId, branch, entry, visible);
+  const { saveFile } = useAuth();
+  const contentQuery = useFileContent(repositoryId, branch, entry);
   const isMarkdown = /\.(?:md|markdown)$/i.test(entry.name);
   const [mode, setMode] = useState<MarkdownTab>('preview');
   const [tabsHidden, setTabsHidden] = useState(false);
@@ -117,62 +120,72 @@ function FileContents({ repositoryId, branch, entry, visible }: Omit<SelectedFil
   }, [setCollapsed, tabBarHeight]);
 
   return (
-    <View style={styles.viewport}>
-      {/* 本文とは独立したレイヤーでタブ全体をヘッダーの下に出し入れする。 */}
-      {isMarkdown && (
-        <Animated.View
-          onLayout={({ nativeEvent }) => {
-            if (nativeEvent.layout.height > 0) setTabBarHeight(nativeEvent.layout.height);
-          }}
-          style={[styles.tabBar, { backgroundColor: colors.surface, borderBottomColor: colors.line,
-            transform: [{ translateY: slide.translateY }] }]}
-          pointerEvents={tabsHidden ? 'none' : 'auto'} accessibilityElementsHidden={tabsHidden} aria-hidden={tabsHidden}
-          importantForAccessibility={tabsHidden ? 'no-hide-descendants' : 'auto'}>
-          <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: colors.background, borderColor: colors.line }]}>
-            <View style={styles.tabTrack}>
-              <Animated.View pointerEvents="none" style={[styles.tabIndicator, { backgroundColor: colors.accentBg,
-                left: tabPosition.interpolate({ inputRange: [0, 1], outputRange: ['0%', '50%'] }) }]} />
-              {markdownTabs.map((tab) => (
-                <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: mode === tab }}
-                  disabled={tabsHidden} onPress={() => changeTab(tab)} style={styles.tab}>
-                  <UiText style={[styles.tabLabel, { color: mode === tab ? colors.accent : colors.muted }]}>
-                    {tab === 'preview' ? messages.markdownPreview : messages.markdownSource}
-                  </UiText>
-                </Pressable>
-              ))}
+    <>
+      <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.line }]}>
+        <FileIcon entry={entry} />
+        <UiText style={[styles.name, { color: colors.text }]} numberOfLines={1} ellipsizeMode="tail">{entry.name}</UiText>
+        {saveFile && content !== undefined && <Pressable accessibilityRole="button" hitSlop={8} onPress={() => onEdit(content)}>
+          <UiText style={{ color: colors.accent, fontWeight: '600' }}>{messages.editor.edit}</UiText>
+        </Pressable>}
+        <IconButton name="close" label={messages.closeFile} onPress={onClose} />
+      </View>
+      <View style={styles.viewport}>
+        {/* 本文とは独立したレイヤーでタブ全体をヘッダーの下に出し入れする。 */}
+        {isMarkdown && (
+          <Animated.View
+            onLayout={({ nativeEvent }) => {
+              if (nativeEvent.layout.height > 0) setTabBarHeight(nativeEvent.layout.height);
+            }}
+            style={[styles.tabBar, { backgroundColor: colors.surface, borderBottomColor: colors.line,
+              transform: [{ translateY: slide.translateY }] }]}
+            pointerEvents={tabsHidden ? 'none' : 'auto'} accessibilityElementsHidden={tabsHidden} aria-hidden={tabsHidden}
+            importantForAccessibility={tabsHidden ? 'no-hide-descendants' : 'auto'}>
+            <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: colors.background, borderColor: colors.line }]}>
+              <View style={styles.tabTrack}>
+                <Animated.View pointerEvents="none" style={[styles.tabIndicator, { backgroundColor: colors.accentBg,
+                  left: tabPosition.interpolate({ inputRange: [0, 1], outputRange: ['0%', '50%'] }) }]} />
+                {markdownTabs.map((tab) => (
+                  <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: mode === tab }}
+                    disabled={tabsHidden} onPress={() => changeTab(tab)} style={styles.tab}>
+                    <UiText style={[styles.tabLabel, { color: mode === tab ? colors.accent : colors.muted }]}>
+                      {tab === 'preview' ? messages.markdownPreview : messages.markdownSource}
+                    </UiText>
+                  </Pressable>
+                ))}
+              </View>
             </View>
-          </View>
-        </Animated.View>
-      )}
-      {/* スクロール通知が途切れた場合も、指を下へ引く操作でタブを戻す。 */}
-      <Animated.View style={[styles.scroll, isMarkdown && { marginTop: slide.marginTop }]}
-        onTouchStart={isMarkdown ? ({ nativeEvent }) => {
-          touch.current = { x: nativeEvent.pageX, y: nativeEvent.pageY };
-        } : undefined}
-        onTouchMove={isMarkdown ? ({ nativeEvent }) => {
-          if (!scroll.current.hidden || nativeEvent.touches.length !== 1) return;
-          const { pageX, pageY } = nativeEvent;
-          const dy = pageY - touch.current.y;
-          if (dy < 0) touch.current = { x: pageX, y: pageY };
-          if (dy >= revealThreshold && dy > Math.abs(pageX - touch.current.x)) setCollapsed(false);
-        } : undefined}>
-        {/* プレビューはWebView内でスクロールし、ソースや取得状態は既存の表示を使う。 */}
-        {showPreview && content ? (
-          <>
-            {feedback}
-            <MarkdownPreview content={content} onScroll={trackScroll} />
-          </>
-        ) : (
-          <ScrollView style={styles.scroll} contentContainerStyle={styles.content} scrollEventThrottle={16}
-            onScroll={isMarkdown ? ({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) =>
-              trackScroll(contentOffset.y, Math.max(0, contentSize.height - layoutMeasurement.height)) : undefined}>
-            {feedback}
-            {content === '' && <UiText style={[styles.empty, { color: colors.muted }]}>{messages.emptyFile}</UiText>}
-            {!!content && <CodeViewer filename={entry.name} content={content} />}
-          </ScrollView>
+          </Animated.View>
         )}
-      </Animated.View>
-    </View>
+        {/* スクロール通知が途切れた場合も、指を下へ引く操作でタブを戻す。 */}
+        <Animated.View style={[styles.scroll, isMarkdown && { marginTop: slide.marginTop }]}
+          onTouchStart={isMarkdown ? ({ nativeEvent }) => {
+            touch.current = { x: nativeEvent.pageX, y: nativeEvent.pageY };
+          } : undefined}
+          onTouchMove={isMarkdown ? ({ nativeEvent }) => {
+            if (!scroll.current.hidden || nativeEvent.touches.length !== 1) return;
+            const { pageX, pageY } = nativeEvent;
+            const dy = pageY - touch.current.y;
+            if (dy < 0) touch.current = { x: pageX, y: pageY };
+            if (dy >= revealThreshold && dy > Math.abs(pageX - touch.current.x)) setCollapsed(false);
+          } : undefined}>
+          {/* プレビューはWebView内でスクロールし、ソースや取得状態は既存の表示を使う。 */}
+          {showPreview && content ? (
+            <>
+              {feedback}
+              <MarkdownPreview content={content} onScroll={trackScroll} />
+            </>
+          ) : (
+            <ScrollView style={styles.scroll} contentContainerStyle={styles.content} scrollEventThrottle={16}
+              onScroll={isMarkdown ? ({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) =>
+                trackScroll(contentOffset.y, Math.max(0, contentSize.height - layoutMeasurement.height)) : undefined}>
+              {feedback}
+              {content === '' && <UiText style={[styles.empty, { color: colors.muted }]}>{messages.emptyFile}</UiText>}
+              {!!content && <CodeViewer filename={entry.name} content={content} />}
+            </ScrollView>
+          )}
+        </Animated.View>
+      </View>
+    </>
   );
 }
 

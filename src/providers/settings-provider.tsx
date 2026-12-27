@@ -8,6 +8,7 @@ export type Language = 'en' | 'ja';
 export type ThemeMode = 'light' | 'dark';
 export type UiFontSize = 'small' | 'standard' | 'large';
 export const codeFontSizeRange = { min: 10, max: 20, default: 14 } as const;
+const commitKey = 'repomini.settings.autoCommit';
 const languageKey = 'repomini.settings.language';
 const themeKey = 'repomini.settings.theme';
 const uiFontSizeKey = 'repomini.settings.uiFontSize';
@@ -15,6 +16,8 @@ const codeFontSizeKey = 'repomini.settings.codeFontSize';
 const dictionaries: Record<Language, Messages> = { en, ja };
 
 interface SettingsContextValue {
+  autoCommit: boolean;
+  setAutoCommit: (value: boolean) => void;
   language: Language;
   mode: ThemeMode;
   uiFontSize: UiFontSize;
@@ -30,6 +33,7 @@ const SettingsContext = createContext<SettingsContextValue | undefined>(undefine
 
 // 起動時に保存済みの設定を読み込む。
 export function SettingsProvider({ children }: PropsWithChildren) {
+  const [autoCommit, updateAutoCommit] = useState(false);
   const [language, updateLanguage] = useState<Language>('en');
   const [mode, updateMode] = useState<ThemeMode>('light');
   const [uiFontSize, updateUiFontSize] = useState<UiFontSize>('standard');
@@ -41,8 +45,9 @@ export function SettingsProvider({ children }: PropsWithChildren) {
 
     async function restore() {
       try {
-        const values = new Map(await AsyncStorage.multiGet([languageKey, themeKey, uiFontSizeKey, codeFontSizeKey]));
+        const values = new Map(await AsyncStorage.multiGet([commitKey, languageKey, themeKey, uiFontSizeKey, codeFontSizeKey]));
         if (!active) return;
+        updateAutoCommit(values.get(commitKey) === 'true');
         const savedLanguage = values.get(languageKey);
         const savedMode = values.get(themeKey);
         const savedUiFontSize = values.get(uiFontSizeKey);
@@ -63,6 +68,11 @@ export function SettingsProvider({ children }: PropsWithChildren) {
   }, []);
 
   // 選択した設定は画面へ即時反映し、再起動時にも利用できるようにする。
+  function setAutoCommit(value: boolean) {
+    updateAutoCommit(value);
+    void AsyncStorage.setItem(commitKey, String(value)).catch(() => updateAutoCommit(false));
+  }
+
   function setLanguage(value: Language) {
     updateLanguage(value);
     void AsyncStorage.setItem(languageKey, value).catch(() => {
@@ -95,7 +105,7 @@ export function SettingsProvider({ children }: PropsWithChildren) {
 
   if (!ready) return null;
   return (
-    <SettingsContext.Provider value={{ language, mode, uiFontSize, codeFontSize, messages: dictionaries[language], setLanguage, setMode, setUiFontSize, setCodeFontSize }}>
+    <SettingsContext.Provider value={{ autoCommit, setAutoCommit, language, mode, uiFontSize, codeFontSize, messages: dictionaries[language], setLanguage, setMode, setUiFontSize, setCodeFontSize }}>
       {children}
     </SettingsContext.Provider>
   );

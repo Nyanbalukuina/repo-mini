@@ -1,6 +1,6 @@
 import { useAuth } from '@/providers/auth-provider';
 import UiText from '@/components/UiText';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, Switch, StyleSheet, View } from 'react-native';
 import AppHeader from '@/components/AppHeader';
 import { BrowserPage, Icon, IconButton, useBrowserTheme } from '@/components/browser-ui';
 import { codeFontSizeRange, useSettings, type Language, type ThemeMode, type UiFontSize } from '@/providers/settings-provider';
@@ -19,7 +19,7 @@ const previewCode = 'const message = "Hello, World!";\nconsole.log(message);';
 // 言語・テーマ・文字サイズの設定を表示し、変更内容を即時反映する。
 export default function SettingsMain({ onBack }: { onBack: () => void }) {
   const { colors } = useBrowserTheme();
-  const { language, mode, uiFontSize, codeFontSize, messages, setLanguage, setMode, setUiFontSize, setCodeFontSize } = useSettings();
+  const { autoCommit, setAutoCommit, language, mode, uiFontSize, codeFontSize, messages, setLanguage, setMode, setUiFontSize, setCodeFontSize } = useSettings();
   const { login, busy, issue, logout } = useAuth();
   const modes: { value: ThemeMode; label: string; icon: 'sun' | 'moon' }[] = [
     { value: 'light', label: messages.light, icon: 'sun' },
@@ -43,6 +43,14 @@ export default function SettingsMain({ onBack }: { onBack: () => void }) {
             </Pressable>
           </View>
           {issue && <UiText style={{ color: colors.text }}>{messages.auth[issue]}</UiText>}
+        </View>}
+        {/* 既存の下書きは設定変更だけでは送信しない。 */}
+        {login && <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+          <View style={styles.option}>
+            <UiText style={[styles.label, { color: colors.text }]}>{messages.changes.auto}</UiText>
+            <Switch accessibilityLabel={messages.changes.auto} value={autoCommit} onValueChange={setAutoCommit} />
+          </View>
+          <UiText style={{ paddingHorizontal: 14, paddingBottom: 12, color: colors.muted }}>{autoCommit ? messages.changes.autoHint : messages.changes.manualHint}</UiText>
         </View>}
         <UiText style={[styles.sectionTitle, { color: colors.muted }]}>{messages.language}</UiText>
         <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.line }]}>

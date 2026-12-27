@@ -1,9 +1,12 @@
+import { ChangesProvider } from '@/providers/changes-provider';
+import ChangeBar from './ChangeBar';
+import { useAuth } from '@/providers/auth-provider';
 import UiText from '@/components/UiText';
 import { useSettings } from '@/providers/settings-provider';
 import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { useDirectory, useRepositories } from '@/api/github-queries';
-import type { DirectoryEntry } from '@/api/types';
+import type { DirectoryEntry, Repository } from '@/api/types';
 import { BrowserPage, useBrowserTheme } from '@/components/browser-ui';
 import AppHeader from '@/components/AppHeader';
 import { QueryFeedback } from '@/components/query-feedback';
@@ -22,13 +25,15 @@ interface ExplorerMainProps {
 
 // エクスプローラー画面の取得状態、階層移動、ファイル選択を管理する。
 export default function ExplorerMain({ repositoryId, path, onChangePath, onExit, onReturnToList, onOpenSettings }: ExplorerMainProps) {
+  const { saveFile, userId } = useAuth();
   const { colors } = useBrowserTheme();
   const { messages } = useSettings();
   const repositoryQuery = useRepositories();
-  const repository = repositoryQuery.data?.find((repo) => repo.id === repositoryId);
+  // 一覧の再取得で既定ブランチが変わっても、編集中の保存先を変更しない。
+  const [opened, setOpened] = useState<Repository | null>(null);
+  const repository = opened ?? repositoryQuery.data?.find((repo) => repo.id === repositoryId);
   const directoryQuery = useDirectory(repositoryId ?? '', repository?.default_branch ?? '', path);
   const [selectedFile, setSelectedFile] = useState<DirectoryEntry | null>(null);
-  const [viewerVisible, setViewerVisible] = useState(false);
   const segments = path ? path.split('/') : [];
 
   // 現在のフォルダーの一覧を取得する。
@@ -36,7 +41,7 @@ export default function ExplorerMain({ repositoryId, path, onChangePath, onExit,
 
   // 階層の変更時はファイル選択を初期化する。
   function openDirectory(nextPath: string) {
-    setViewerVisible(false);
+    setOpened(null);
     setSelectedFile(null);
     onChangePath(nextPath);
   }
@@ -49,10 +54,11 @@ export default function ExplorerMain({ repositoryId, path, onChangePath, onExit,
 
   // ディレクトリの移動とファイル選択を振り分ける。
   function selectEntry(entry: DirectoryEntry) {
+    if (!repository) return;
     if (entry.type === 'dir') openDirectory(entry.path);
     else {
       setSelectedFile(entry);
-      setViewerVisible(true);
+      setOpened(repository);
     }
   }
 
@@ -73,18 +79,26 @@ export default function ExplorerMain({ repositoryId, path, onChangePath, onExit,
   return (
     <BrowserPage>
       <AppHeader onOpenSettings={onOpenSettings} />
-      <ExplorerHeader repository={repository} segments={segments} itemCount={directoryQuery.data?.length} fetching={directoryQuery.isFetching} onRefresh={() => { void directoryQuery.refetch(); }} onOpenDirectory={openDirectory} onBack={goBack} />
-      <ExplorerList
-        entries={entries}
-        selectedPath={viewerVisible ? selectedFile?.path : undefined}
-        pending={directoryQuery.isPending}
-        error={directoryQuery.error}
-        showEmpty={directoryQuery.isSuccess}
-        onOpenParent={segments.length > 0 ? goBack : undefined}
-        onSelectEntry={selectEntry}
-        onRefresh={() => { void directoryQuery.refetch(); }}
-      />
-      <SelectedFile repositoryId={repository.id} branch={repository.default_branch} entry={selectedFile} visible={viewerVisible} onClose={() => setViewerVisible(false)} />
+      <ChangesProvider key={JSON.stringify([userId, repository.githubId, repository.default_branch])} repository={repository}>
+        <ExplorerHeader onCreate={saveFile ? () => {
+          setSelectedFile(null);
+          setOpened(repository);
+        } : undefined} repository={repository} segments={segments} entries={directoryQuery.data} fetching={directoryQuery.isFetching} onRefresh={() => { void directoryQuery.refetch(); }} onOpenDirectory={openDirectory} onBack={goBack} />
+        {saveFile && <ChangeBar repository={repository} />}
+        <ExplorerList
+          folder={path}
+          entries={entries}
+          selectedPath={opened ? selectedFile?.path : undefined}
+          pending={directoryQuery.isPending}
+          error={directoryQuery.error}
+          showEmpty={directoryQuery.isSuccess}
+          onOpenParent={segments.length > 0 ? goBack : undefined}
+          onSelectEntry={selectEntry}
+          onRefresh={() => { void directoryQuery.refetch(); }}
+        />
+        {opened && <SelectedFile repositoryId={repository.id} branch={repository.default_branch} folder={path}
+          entry={selectedFile} onSaved={setSelectedFile} onClose={() => setOpened(null)} />}
+      </ChangesProvider>
     </BrowserPage>
   );
 }

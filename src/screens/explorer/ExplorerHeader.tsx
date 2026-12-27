@@ -1,6 +1,7 @@
+import { useChanges } from '@/providers/changes-provider';
 import UiText from '@/components/UiText';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import type { Repository } from '@/api/types';
+import type { DirectoryEntry, Repository } from '@/api/types';
 import { Icon, IconButton, useBrowserTheme } from '@/components/browser-ui';
 import { RefreshButton } from '@/components/query-feedback';
 import { useSettings } from '@/providers/settings-provider';
@@ -8,17 +9,25 @@ import { useSettings } from '@/providers/settings-provider';
 interface ExplorerHeaderProps {
   repository: Repository;
   segments: string[];
-  itemCount?: number;
+  entries?: DirectoryEntry[];
   fetching: boolean;
+  onCreate?: () => void;
   onRefresh: () => void;
   onOpenDirectory: (path: string) => void;
   onBack: () => void;
 }
 
 // 共通アプリヘッダーの下にリポジトリとフォルダー操作欄を表示する。
-export default function ExplorerHeader({ repository, segments, itemCount, fetching, onRefresh, onOpenDirectory, onBack }: ExplorerHeaderProps) {
+export default function ExplorerHeader({ repository, segments, entries, fetching, onCreate, onRefresh, onOpenDirectory, onBack }: ExplorerHeaderProps) {
   const { colors } = useBrowserTheme();
   const { messages } = useSettings();
+  // 新規ファイルを含めた表示中の項目数を示す。
+  const { items } = useChanges();
+  const paths = new Set(entries?.map(entry => entry.path));
+  for (const { entry } of items) {
+    if (entry.path.split('/').slice(0, -1).join('/') === segments.join('/')) paths.add(entry.path);
+  }
+  const itemCount = entries ? paths.size : undefined;
   return (
     <>
       <View style={styles.repositoryRow}>
@@ -28,6 +37,10 @@ export default function ExplorerHeader({ repository, segments, itemCount, fetchi
           <Icon name="branch" color={colors.accent} size={16} />
           <UiText style={[styles.branchLabel, { color: colors.accent }]} numberOfLines={1}>{repository.default_branch}</UiText>
         </View>
+        {/* 閲覧中のフォルダーで新しいテキストファイルを作成する。 */}
+        {onCreate && <Pressable accessibilityRole="button" accessibilityLabel={messages.editor.create} onPress={onCreate} hitSlop={6}>
+          <UiText style={{ color: colors.accent, fontSize: 26 }}>＋</UiText>
+        </Pressable>}
         <RefreshButton fetching={fetching} onPress={onRefresh} />
       </View>
       <View style={[styles.pathRow, { backgroundColor: colors.surface, borderBottomColor: colors.line }]}>
@@ -39,7 +52,14 @@ export default function ExplorerHeader({ repository, segments, itemCount, fetchi
           {segments.map((segment, index) => {
             const isLast = index === segments.length - 1;
             const segmentPath = segments.slice(0, index + 1).join('/');
-            return (
+            // 新規ファイルを含めた表示中の項目数を示す。
+  const { items } = useChanges();
+  const paths = new Set(entries?.map(entry => entry.path));
+  for (const { entry } of items) {
+    if (entry.path.split('/').slice(0, -1).join('/') === segments.join('/')) paths.add(entry.path);
+  }
+  const itemCount = entries ? paths.size : undefined;
+  return (
               <View key={segmentPath} style={styles.crumb}>
                 <Icon name="forward" color={colors.subtle} size={15} />
                 <Pressable accessibilityRole="button" onPress={() => onOpenDirectory(segmentPath)}>

@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useChanges } from '@/providers/changes-provider';
 import { useAuth } from '@/providers/auth-provider';
 import { fetchDirectory, fetchFileContent, fetchRepositories } from './github';
 import type { DirectoryEntry } from './types';
@@ -24,11 +25,30 @@ export function useDirectory(repositoryId: string, branch: string, path: string)
 }
 
 // 更新されたファイルは SHA の変化で再取得し、本文を開くまでは通信しない。
-export function useFileContent(repositoryId: string, branch: string, entry: DirectoryEntry, visible: boolean) {
+export function useFileContent(repositoryId: string, branch: string, entry: DirectoryEntry) {
   const { login, reader } = useAuth();
-  return useQuery({
+  // 端末保存済みの本文は GitHub のキャッシュと混ぜずに優先表示する。
+  const local = useChanges().items.find(item => item.entry.path === entry.path)?.text;
+  const query = useQuery({
     queryKey: ['github', login ?? null, 'file', repositoryId, branch, entry.path, entry.sha],
-    queryFn: ({ signal }) => fetchFileContent(repositoryId, branch, entry.path, reader?.(signal)),
-    enabled: visible && (!reader || !!login) && !!repositoryId && !!branch && !!entry.path,
+    queryFn: ({ signal }) => fetchFileContent(repositoryId, branch, entry, reader?.(signal)),
+    enabled: local === undefined && (!reader || !!login) && !!repositoryId && !!branch && !!entry.path,
   });
+  return local === undefined ? query : { data: local, isPending: false, error: null, refetch: query.refetch };
+}
+
+// 保存直後に新しい SHA と本文を反映し、一覧はバックグラウンドで再同期する。
+export function useSavedFile(repositoryId: string, branch: string, folder: string) {
+  const { login } = useAuth();
+  const cache = useQueryClient();
+  return (entry: DirectoryEntry, text: string) => {
+    const directory = ['github', login, 'directory', repositoryId, branch, folder];
+    void cache.cancelQueries({ queryKey: directory, exact: true });
+    cache.setQueryData(['github', login, 'file', repositoryId, branch, entry.path, entry.sha], text);
+    cache.setQueryData<DirectoryEntry[]>(directory, old => [
+      ...(old ?? []).filter(item => item.path !== entry.path), entry,
+    ].sort((a, b) => Number(b.type === 'dir') - Number(a.type === 'dir') || a.name.localeCompare(b.name)));
+    void cache.invalidateQueries({ queryKey: directory, exact: true });
+    void cache.invalidateQueries({ queryKey: ['github', login, 'repositories'] });
+  };
 }

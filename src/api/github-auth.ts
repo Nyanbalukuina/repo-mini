@@ -131,11 +131,12 @@ export async function renew(tokens: Credentials, signal: AbortSignal) {
   return credentials(await post('oauth/access_token', { grant_type: 'refresh_token', refresh_token: tokens.refresh }, signal));
 }
 
-// 認証済みの利用者名だけを画面へ渡す。
+// 表示名と端末内の変更を分離するための不変の利用者 ID を取得する。
 export async function account(tokens: Credentials, signal: AbortSignal) {
   const user = await request('https://api.github.com/user', {
     headers: { 'User-Agent': 'RepoMini', Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + tokens.access },
   }, signal);
   if (typeof user.login !== 'string' || !user.login) throw new AuthError('network');
-  return user.login;
+  if (typeof user.id !== 'number') throw new AuthError('network');
+  return { login: user.login, userId: user.id };
 }
