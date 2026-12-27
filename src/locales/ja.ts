@@ -2,6 +2,24 @@ import type { Messages } from './en';
 
 // 英語表示と同じ項目を持つ日本語の翻訳文。
 export const ja: Messages = {
+  // GitHub認証と端末保存の案内。
+  auth: {
+    start: 'GitHubでログイン', logout: 'ログアウト', cancel: 'キャンセル',
+    requesting: '認証コードを取得しています…', waiting: 'GitHubでの承認を待っています。承認後はこの画面に戻ってください。',
+    checking: 'GitHubに認証状況を確認しています…', reconnecting: '通信が途切れました。同じコードで自動的に再確認します。',
+    approved: '承認されました。アカウントを確認しています…', resume: 'アカウントの取得を再試行',
+    profile: 'アカウント情報を取得できませんでした。再試行にコードの入力は不要です。',
+    timeout: 'GitHubからの応答がタイムアウトしました。', forbidden: 'GitHubがアクセスを拒否しました（403）。',
+    rateLimit: 'GitHubの利用制限に達しました。時間を置いて再試行してください。',
+    description: 'GitHub Appにアクセスを許可したリポジトリを閲覧できます。',
+    instructions: 'GitHubで以下のコードを入力し、承認後にアプリに戻ってください。',
+    copy: 'コードをコピー', copied: 'コピーしました', open: 'GitHubを開く',
+    manual: '下記のURLをブラウザで開き、コードを手入力してください。',
+    configuration: 'GitHub AppのDevice FlowとEXPO_PUBLIC_GITHUB_CLIENT_IDの設定を確認してください。',
+    network: 'GitHubに接続できませんでした。通信状態を確認してください。',
+    storage: '端末の認証情報を読み書きできませんでした。もう一度お試しください。',
+    denied: '認証が拒否されました。', expired: '有効期限が切れました。再度ログインしてください。',
+  },
   settings: '設定',
   language: '言語',
   appearance: '外観',
@@ -44,6 +62,12 @@ export const ja: Messages = {
   refresh: '一覧を更新',
   refreshing: '一覧を更新中',
   errors: {
+    network: '通信に失敗しました。接続を確認して再試行してください。',
+    unauthorized: '認証が切れました。再度ログインしてください。',
+    forbidden: 'アクセスできません。GitHub Appのリポジトリ権限を確認してください。',
+    rateLimit: 'GitHubの利用制限に達しました。時間を置いて再試行してください。',
+    unsupported: 'バイナリファイルは表示できません。',
+    invalidContents: 'フォルダーの情報を読み取れませんでした。',
     repositoriesFetchFailed: 'リポジトリ一覧を取得できませんでした。',
     repositoriesResponseInvalid: 'リポジトリ一覧のレスポンス形式が正しくありません。',
     repositoryOrBranchNotFound: 'リポジトリまたはブランチが見つかりません。',

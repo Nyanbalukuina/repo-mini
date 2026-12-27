@@ -1,3 +1,4 @@
+import { useAuth } from '@/providers/auth-provider';
 import UiText from '@/components/UiText';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import AppHeader from '@/components/AppHeader';
@@ -19,6 +20,7 @@ const previewCode = 'const message = "Hello, World!";\nconsole.log(message);';
 export default function SettingsMain({ onBack }: { onBack: () => void }) {
   const { colors } = useBrowserTheme();
   const { language, mode, uiFontSize, codeFontSize, messages, setLanguage, setMode, setUiFontSize, setCodeFontSize } = useSettings();
+  const { login, busy, issue, logout } = useAuth();
   const modes: { value: ThemeMode; label: string; icon: 'sun' | 'moon' }[] = [
     { value: 'light', label: messages.light, icon: 'sun' },
     { value: 'dark', label: messages.dark, icon: 'moon' },
@@ -32,6 +34,16 @@ export default function SettingsMain({ onBack }: { onBack: () => void }) {
           <IconButton name="back" label={messages.back} onPress={onBack} />
           <UiText style={[styles.title, { color: colors.text }]}>{messages.settings}</UiText>
         </View>
+        {/* 認証済みの端末ではアカウント名とログアウト操作を表示する。 */}
+        {login && <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+          <View style={styles.option}>
+            <UiText style={[styles.label, { color: colors.text }]}>GitHub · @{login}</UiText>
+            <Pressable accessibilityRole="button" disabled={busy} onPress={logout} hitSlop={10}>
+              <UiText style={{ color: colors.accent }}>{messages.auth.logout}</UiText>
+            </Pressable>
+          </View>
+          {issue && <UiText style={{ color: colors.text }}>{messages.auth[issue]}</UiText>}
+        </View>}
         <UiText style={[styles.sectionTitle, { color: colors.muted }]}>{messages.language}</UiText>
         <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.line }]}>
           {languages.map((option, index) => (

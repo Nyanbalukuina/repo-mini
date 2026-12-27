@@ -11,7 +11,7 @@ export function QueryProvider({ children }: PropsWithChildren) {
         staleTime: 60_000,
         gcTime: 300_000,
         retry: (failureCount, error) => {
-          if (error instanceof GithubApiError && [401, 403, 404].includes(error.status)) return false;
+          if (error instanceof GithubApiError && error.status >= 400 && error.status < 500) return false;
           return failureCount < 2;
         },
       },

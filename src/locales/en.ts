@@ -1,5 +1,23 @@
 // アプリ内の英語表示とアクセシビリティ文言。
 export const en = {
+  // GitHub認証と端末保存の案内。
+  auth: {
+    start: 'Sign in with GitHub', logout: 'Sign out', cancel: 'Cancel',
+    requesting: 'Getting a sign-in code…', waiting: 'Waiting for approval. Return to this screen after approving on GitHub.',
+    checking: 'Checking sign-in status with GitHub…', reconnecting: 'Connection interrupted. Retrying with the same code…',
+    approved: 'Approved. Checking your account…', resume: 'Retry account lookup',
+    profile: 'Could not load your account. Retry without entering another code.',
+    timeout: 'GitHub took too long to respond.', forbidden: 'GitHub refused access (403).',
+    rateLimit: 'GitHub rate limit reached. Please try again later.',
+    description: 'Browse repositories you have granted this GitHub App access to.',
+    instructions: 'Enter this code on GitHub, approve access, then return to RepoMini.',
+    copy: 'Copy code', copied: 'Copied', open: 'Open GitHub',
+    manual: 'Open the URL below in your browser and enter the code manually.',
+    configuration: 'Check the GitHub App Device Flow setting and EXPO_PUBLIC_GITHUB_CLIENT_ID.',
+    network: 'Could not reach GitHub. Check your connection and try again.',
+    storage: 'Could not access secure storage. Please try again.',
+    denied: 'Access was denied.', expired: 'Your code or session expired. Sign in again.',
+  },
   settings: 'Settings',
   language: 'Language',
   appearance: 'Appearance',
@@ -42,6 +60,12 @@ export const en = {
   refresh: 'Refresh',
   refreshing: 'Refreshing',
   errors: {
+    network: 'Connection failed. Check your network and retry.',
+    unauthorized: 'Your session has expired. Sign in again.',
+    forbidden: 'Access denied. Check the GitHub App repository permissions.',
+    rateLimit: 'GitHub rate limit reached. Try again later.',
+    unsupported: 'Binary files cannot be displayed.',
+    invalidContents: 'Could not read the directory information.',
     repositoriesFetchFailed: 'Could not load the repository list.',
     repositoriesResponseInvalid: 'The repository list response is invalid.',
     repositoryOrBranchNotFound: 'Repository or branch not found.',

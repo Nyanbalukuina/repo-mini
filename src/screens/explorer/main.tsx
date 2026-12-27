@@ -1,9 +1,8 @@
 import UiText from '@/components/UiText';
 import { useSettings } from '@/providers/settings-provider';
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import { directoryQueryOptions, repositoriesQueryOptions } from '@/api/github-queries';
+import { useDirectory, useRepositories } from '@/api/github-queries';
 import type { DirectoryEntry } from '@/api/types';
 import { BrowserPage, useBrowserTheme } from '@/components/browser-ui';
 import AppHeader from '@/components/AppHeader';
@@ -25,9 +24,9 @@ interface ExplorerMainProps {
 export default function ExplorerMain({ repositoryId, path, onChangePath, onExit, onReturnToList, onOpenSettings }: ExplorerMainProps) {
   const { colors } = useBrowserTheme();
   const { messages } = useSettings();
-  const repositoryQuery = useQuery(repositoriesQueryOptions);
+  const repositoryQuery = useRepositories();
   const repository = repositoryQuery.data?.find((repo) => repo.id === repositoryId);
-  const directoryQuery = useQuery(directoryQueryOptions(repositoryId ?? '', repository?.default_branch ?? '', path));
+  const directoryQuery = useDirectory(repositoryId ?? '', repository?.default_branch ?? '', path);
   const [selectedFile, setSelectedFile] = useState<DirectoryEntry | null>(null);
   const [viewerVisible, setViewerVisible] = useState(false);
   const segments = path ? path.split('/') : [];

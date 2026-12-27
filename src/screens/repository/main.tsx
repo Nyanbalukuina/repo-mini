@@ -2,9 +2,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 // api
-import { repositoriesQueryOptions } from '@/api/github-queries';
-// tanstack
-import { useQuery } from '@tanstack/react-query';
+import { useRepositories } from '@/api/github-queries';
 // screens
 import RepositoryFilter, { type Filter } from './RepositoryFilter';
 import RepositoryList from './RepositoryList';
@@ -17,7 +15,7 @@ import { QueryFeedback } from '@/components/query-feedback';
 export default function RepositoryMain({ onSelectRepository, onOpenSettings }: { onSelectRepository: (repositoryId: string) => void; onOpenSettings: () => void }) {
   const [selectedRepositoryId, setSelectedRepositoryId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
-  const repositoryQuery = useQuery(repositoriesQueryOptions);
+  const repositoryQuery = useRepositories();
 
   // キャッシュされたデータを公開範囲で絞り込み、セレクトボックスの選択肢にする。
   const availableRepositories = (repositoryQuery.data ?? []).filter(
