@@ -1,6 +1,6 @@
 # AI開発・運用規約
 
-[READMEへ戻る](README.md)
+[READMEへ戻る](../README.md)
 
 ## 1. AI開発・運用規約
 

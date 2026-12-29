@@ -1,6 +1,6 @@
 # MVP機能（Phase 1）
 
-[READMEへ戻る](README.md)
+[READMEへ戻る](../README.md)
 
 ## 1. MVPの機能仕様（Phase 1）
 

@@ -1,6 +1,6 @@
 # UIデザイン
 
-[READMEへ戻る](README.md)
+[READMEへ戻る](../README.md)
 
 ## 1. デザイン方針
 

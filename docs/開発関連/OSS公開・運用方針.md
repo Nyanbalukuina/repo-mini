@@ -1,6 +1,6 @@
 # OSS公開・運用方針
 
-[READMEへ戻る](README.md)
+[READMEへ戻る](../README.md)
 
 ## 1. OSS公開・運用方針
 
