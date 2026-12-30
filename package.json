@@ -51,10 +51,12 @@
     "generate:file-icons": "node ./scripts/generate-file-icons.mjs",
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo start --go --android",
+    "ios": "expo start --go --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "ios:prepare": "bash scripts/prepare-ios.sh",
+    "ios:release": "npm run ios:prepare && expo run:ios --configuration Release --device --no-bundler"
   },
   "private": true
 }

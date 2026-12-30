@@ -2,18 +2,21 @@
   "expo": {
     "name": "RepoMini",
     "slug": "repo-mini",
-    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "repomini",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.nyanbalukuina.repomini",
+      "buildNumber": "1",
       "icon": {
         "light": "./assets/images/icon.png",
         "dark": "./assets/images/icon-dark.png"
       }
     },
     "android": {
+      "package": "com.nyanbalukuina.repomini",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -31,9 +34,14 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#FFFFFF",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 176,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#0B1421",
+            "image": "./assets/images/splash-dark.png"
+          }
         }
       ]
     ],
