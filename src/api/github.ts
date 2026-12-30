@@ -21,8 +21,10 @@ async function waitForResponse() {
 }
 
 // 生のレスポンスを画面表示と既存のフォルダー管理で利用する共通型に変換する。
-function toRepository(repository: GithubRepository): Repository {
+function toRepository(repository: GithubRepository, owned: boolean, collaborator: boolean, writable: boolean): Repository {
   return {
+    owned, collaborator, writable,
+    organization: repository.owner.type === 'Organization',
     githubId: repository.id,
     id: repository.full_name,
     owner: repository.owner.login,
@@ -80,10 +82,10 @@ export function createGithubReader(access: string, onUnauthorized: () => void) {
 }
 
 // インストールとリポジトリの一覧でページ取得と応答検証を共有する。
-async function pages<T>(path: string, field: string, request: GithubFetch): Promise<T[]> {
+async function pages<T>(path: string, field: string | null, request: GithubFetch): Promise<T[]> {
   const items: T[] = [];
   const visited = new Set<string>();
-  let url: string | undefined = origin + path + '?per_page=100';
+  let url: string | undefined = origin + path + (path.includes('?') ? '&' : '?') + 'per_page=100';
   while (url) {
     if (!url.startsWith(origin + '/') || visited.has(url)) {
       throw new GithubApiError('Invalid pagination', 502, 'repositoriesResponseInvalid');
@@ -92,30 +94,63 @@ async function pages<T>(path: string, field: string, request: GithubFetch): Prom
     const response = await request(url, { headers: { Accept: 'application/vnd.github+json' } });
     if (!response.ok) throw new GithubApiError('Request failed', response.status, 'repositoriesFetchFailed');
     const body = await response.json().catch(() => null);
-    if (!Array.isArray(body?.[field])) throw new GithubApiError('Invalid list', 502, 'repositoriesResponseInvalid');
-    items.push(...body[field]);
+    const rows = field ? body?.[field] : body;
+    if (!Array.isArray(rows)) throw new GithubApiError('Invalid list', 502, 'repositoriesResponseInvalid');
+    items.push(...rows);
     url = response.headers.get('link')?.match(/<([^>]+)>;\s*rel="next"/i)?.[1];
   }
   return items;
 }
 
-// GitHub App で利用できるインストールごとに許可済みリポジトリを列挙する。
-export async function fetchRepositories(request?: GithubFetch): Promise<Repository[]> {
-  const installations = request
-    ? await pages<{ id: number }>('/user/installations', 'installations', request)
+// インストールごとに付与された権限と管理先を保持する。
+interface Installation {
+  id: number;
+  account?: { login: string; type: string };
+  permissions?: { contents?: string };
+  suspended_at?: string | null;
+}
+
+// GitHub が明示的なアクセスを認めたリポジトリを参加形態別に照合する。
+export async function fetchRepositories(request?: GithubFetch, userId?: number) {
+  const installations: Installation[] = request
+    ? await pages<Installation>('/user/installations', 'installations', request)
     : [{ id: MOCK_INSTALLATION_ID }];
-  const repositories = new Map<string, Repository>();
-  for (const { id } of installations) {
+  const repositories = new Map<number, Repository>();
+  const candidates: { repo: GithubRepository; write: boolean }[] = [];
+  for (const installation of installations) {
+    const { id, permissions, suspended_at } = installation;
     if (!Number.isSafeInteger(id)) throw new GithubApiError('Invalid installation', 502, 'repositoriesResponseInvalid');
+    const contents = permissions?.contents;
+    if (request && (suspended_at || (contents !== 'read' && contents !== 'write'))) continue;
     const list = await pages<GithubRepository>('/user/installations/' + id + '/repositories', 'repositories', request ?? mockGithubFetch);
     for (const repo of list) {
-      if (!repo?.full_name || !repo.owner?.login || !repo.default_branch || !repo.updated_at) {
+      if (!Number.isSafeInteger(repo?.id) || !repo.full_name || !repo.owner?.login || !repo.default_branch || !repo.updated_at) {
         throw new GithubApiError('Invalid repository', 502, 'repositoriesResponseInvalid');
       }
-      repositories.set(repo.full_name, toRepository(repo));
+      if (!repo.disabled) candidates.push({ repo, write: contents === 'write' });
     }
   }
-  return [...repositories.values()];
+
+  // 公開されているだけのリポジトリは候補に含まれても表示しない。
+  const members = new Map<number, GithubRepository>();
+  const collaborators = new Set<number>();
+  if (request && candidates.length) {
+    for (const row of await pages<GithubRepository>('/user/repos', null, request)) members.set(row.id, row);
+    if (candidates.some(({ repo }) => repo.owner.id !== userId)) {
+      for (const row of await pages<GithubRepository>('/user/repos?affiliation=collaborator', null, request)) collaborators.add(row.id);
+    }
+  }
+  for (const { repo, write } of candidates) {
+    const owned = !request || repo.owner.id === userId;
+    const collaborator = collaborators.has(repo.id);
+    const member = members.get(repo.id);
+    if (request && (!member || (!owned && !collaborator && repo.owner.type !== 'Organization'))) continue;
+    const permissions = member?.permissions ?? repo.permissions;
+    if (permissions?.pull === false) continue;
+    const writable = write && permissions?.push === true && !repo.archived && !member?.archived;
+    repositories.set(repo.id, toRepository(repo, owned, collaborator, writable));
+  }
+  return { repositories: [...repositories.values()], installations: request ? installations : [] };
 }
 
 // 日本語・空白・記号を含むパスとブランチ名を個別にエンコードする。
@@ -213,6 +248,7 @@ export async function fetchFileContent(repositoryId: string, branch: string, ent
 
 // 既存ファイルのパスと SHA は編集開始時の値を使い、新規作成では SHA を送らない。
 export interface FileChange {
+  writable: boolean;
   repositoryId: string;
   branch: string;
   folder: string;
@@ -230,6 +266,7 @@ export function validFilename(name: string) {
 export function createFileSaver(access: string) {
   const put = transport(access, undefined, 'PUT');
   return async (change: FileChange, signal: AbortSignal): Promise<DirectoryEntry> => {
+    if (!change.writable) throw new GithubApiError('Read only', 403, 'forbidden');
     const { repositoryId, branch, folder, name, text, original } = change;
     if (!original && !validFilename(name)) throw new GithubApiError('Invalid name', 400, 'invalidName');
     if (original && !original.sha) throw new GithubApiError('Missing SHA', 409, 'conflict');

@@ -11,6 +11,7 @@ export class CommitConflict extends GithubApiError {
 // ブランチの最新コミットを親にし、最後の参照更新だけで全変更を公開する。
 export function createCommitter(access: string) {
   return async (repo: Repository, changes: PendingChange[], message: string, signal: AbortSignal) => {
+    if (!repo.writable) throw new GithubApiError('Read only', 403, 'forbidden');
     if (!changes.length || !message.trim()) throw new GithubApiError('Empty commit', 422, 'saveFailed');
     const root = 'https://api.github.com/repos/' + repo.id.split('/').map(encodeURIComponent).join('/') + '/git/';
     const branch = repo.default_branch.split('/').map(encodeURIComponent).join('/');

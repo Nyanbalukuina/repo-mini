@@ -25,14 +25,20 @@ interface ExplorerMainProps {
 
 // エクスプローラー画面の取得状態、階層移動、ファイル選択を管理する。
 export default function ExplorerMain({ repositoryId, path, onChangePath, onExit, onReturnToList, onOpenSettings }: ExplorerMainProps) {
-  const { saveFile, userId } = useAuth();
+  const { saveFile, userId, editing } = useAuth();
   const { colors } = useBrowserTheme();
   const { messages } = useSettings();
   const repositoryQuery = useRepositories();
   // 一覧の再取得で既定ブランチが変わっても、編集中の保存先を変更しない。
   const [opened, setOpened] = useState<Repository | null>(null);
-  const repository = opened ?? repositoryQuery.data?.find((repo) => repo.id === repositoryId);
-  const directoryQuery = useDirectory(repositoryId ?? '', repository?.default_branch ?? '', path);
+  const current = repositoryQuery.data?.repositories.find(repo => repo.id === repositoryId);
+  // 権限解除時も入力中の下書きだけはコピー・破棄できる状態で残す。
+  const revoked = !!opened && current?.githubId !== opened.githubId;
+  const repository = opened && (!revoked || editing.current)
+    ? { ...opened, writable: !revoked && !!current?.writable }
+    : revoked ? undefined : current;
+  const writable = !!saveFile && repository?.writable;
+  const directoryQuery = useDirectory(revoked ? '' : repositoryId ?? '', repository?.default_branch ?? '', path);
   const [selectedFile, setSelectedFile] = useState<DirectoryEntry | null>(null);
   const segments = path ? path.split('/') : [];
 
@@ -80,11 +86,11 @@ export default function ExplorerMain({ repositoryId, path, onChangePath, onExit,
     <BrowserPage>
       <AppHeader onOpenSettings={onOpenSettings} />
       <ChangesProvider key={JSON.stringify([userId, repository.githubId, repository.default_branch])} repository={repository}>
-        <ExplorerHeader onCreate={saveFile ? () => {
+        <ExplorerHeader onCreate={writable ? () => {
           setSelectedFile(null);
           setOpened(repository);
         } : undefined} repository={repository} segments={segments} entries={directoryQuery.data} fetching={directoryQuery.isFetching} onRefresh={() => { void directoryQuery.refetch(); }} onOpenDirectory={openDirectory} onBack={goBack} />
-        {saveFile && <ChangeBar repository={repository} />}
+        {writable && <ChangeBar repository={repository} />}
         <ExplorerList
           folder={path}
           entries={entries}
@@ -96,7 +102,7 @@ export default function ExplorerMain({ repositoryId, path, onChangePath, onExit,
           onSelectEntry={selectEntry}
           onRefresh={() => { void directoryQuery.refetch(); }}
         />
-        {opened && <SelectedFile repositoryId={repository.id} branch={repository.default_branch} folder={path}
+        {opened && <SelectedFile revoked={revoked} repositoryId={repository.id} branch={repository.default_branch} folder={path}
           entry={selectedFile} onSaved={setSelectedFile} onClose={() => setOpened(null)} />}
       </ChangesProvider>
     </BrowserPage>

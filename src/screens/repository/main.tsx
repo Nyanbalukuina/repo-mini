@@ -1,10 +1,12 @@
 // React
 import { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { useSettings } from '@/providers/settings-provider';
+import AccessLinks from './AccessLinks';
+import { Button, ScrollView, StyleSheet } from 'react-native';
 // api
 import { useRepositories } from '@/api/github-queries';
 // screens
-import RepositoryFilter, { type Filter } from './RepositoryFilter';
+import RepositoryFilter, { type Filter, type Relation } from './RepositoryFilter';
 import RepositoryList from './RepositoryList';
 // components
 import { BrowserPage } from '@/components/browser-ui';
@@ -15,11 +17,13 @@ import { QueryFeedback } from '@/components/query-feedback';
 export default function RepositoryMain({ onSelectRepository, onOpenSettings }: { onSelectRepository: (repositoryId: string) => void; onOpenSettings: () => void }) {
   const [selectedRepositoryId, setSelectedRepositoryId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
+  const { messages } = useSettings();
+  const [relation, setRelation] = useState<Relation>('all');
   const repositoryQuery = useRepositories();
 
   // キャッシュされたデータを公開範囲で絞り込み、セレクトボックスの選択肢にする。
-  const availableRepositories = (repositoryQuery.data ?? []).filter(
-    (repo) => filter === 'all' || repo.private === (filter === 'private')
+  const availableRepositories = (repositoryQuery.data?.repositories ?? []).filter(
+    (repo) => (relation === 'all' || repo[relation]) && (filter === 'all' || repo.private === (filter === 'private'))
   );
   const selectedRepository = availableRepositories.find((repo) => repo.id === selectedRepositoryId);
   const repositories = selectedRepository ? [selectedRepository] : availableRepositories;
@@ -44,6 +48,8 @@ export default function RepositoryMain({ onSelectRepository, onOpenSettings }: {
         <RepositoryFilter
           repositories={availableRepositories}
           selectedRepositoryId={selectedRepository?.id ?? null}
+          relation={relation}
+          onRelation={value => { setRelation(value); setSelectedRepositoryId(null); }}
           filter={filter}
           onChangeRepository={setSelectedRepositoryId}
           onChangeFilter={changeFilter}
@@ -52,7 +58,11 @@ export default function RepositoryMain({ onSelectRepository, onOpenSettings }: {
           onRefresh={refresh}
         />
         <QueryFeedback pending={repositoryQuery.isPending} error={repositoryQuery.error} onRetry={refresh} />
-        <RepositoryList repositories={repositories} showEmpty={repositoryQuery.isSuccess} onSelectRepository={onSelectRepository} />
+        {repositoryQuery.isSuccess && !repositoryQuery.data.repositories.length ? <AccessLinks /> : (
+          <RepositoryList repositories={repositories} showEmpty={repositoryQuery.isSuccess} onSelectRepository={onSelectRepository} />
+        )}
+        {repositoryQuery.isSuccess && repositoryQuery.data.repositories.length > 0 && !repositories.length &&
+          <Button title={messages.resetFilters} onPress={() => { setFilter('all'); setRelation('all'); setSelectedRepositoryId(null); }} />}
       </ScrollView>
     </BrowserPage>
   );

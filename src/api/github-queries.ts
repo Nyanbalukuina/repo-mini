@@ -6,10 +6,20 @@ import type { DirectoryEntry } from './types';
 
 // アカウントと Web デモを区別し、一覧のキャッシュは画面間で共有する。
 export function useRepositories() {
-  const { login, reader } = useAuth();
+  const { login, reader, userId } = useAuth();
+  const cache = useQueryClient();
   return useQuery({
     queryKey: ['github', login ?? null, 'repositories'],
-    queryFn: ({ signal }) => fetchRepositories(reader?.(signal)),
+    refetchOnWindowFocus: 'always',
+    queryFn: async ({ signal }) => {
+      const result = await fetchRepositories(reader?.(signal), userId);
+      // アクセス解除済みの本文とフォルダーを再利用しない。
+      const allowed = new Set(result.repositories.map(repo => repo.id));
+      if (!signal.aborted) cache.removeQueries({ predicate: ({ queryKey: [key, account, kind, id] }) =>
+        key === 'github' && account === (login ?? null) && (kind === 'file' || kind === 'directory') && !allowed.has(String(id)),
+      });
+      return result;
+    },
     enabled: !reader || !!login,
   });
 }

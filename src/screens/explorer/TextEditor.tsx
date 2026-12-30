@@ -30,8 +30,8 @@ export default function TextEditor({ ref, repositoryId, branch, folder, original
   const { messages, codeFontSize } = useSettings();
   const t = messages.editor;
   const { saveFile, editing } = useAuth();
-  const { manual, stage } = useChanges();
-  const directory = useDirectory(repositoryId, branch, folder);
+  const { writable, manual, stage } = useChanges();
+  const directory = useDirectory(writable ? repositoryId : '', branch, folder);
   const updateCache = useSavedFile(repositoryId, branch, folder);
   const [name, setName] = useState(original?.name ?? '');
   const [text, setText] = useState(initial);
@@ -41,7 +41,7 @@ export default function TextEditor({ ref, repositoryId, branch, folder, original
   const pending = useRef<AbortController | null>(null);
   const dirty = text !== initial || (!original && !!name);
   const markdown = /\.(md|markdown)$/i.test(name);
-  const canSave = !saving && !!saveFile && (original ? dirty : !!name.trim());
+  const canSave = writable && !saving && !!saveFile && (original ? dirty : !!name.trim());
 
   // 認証の更新失敗で入力内容が破棄されないように編集中であることを共有する。
   useEffect(() => {
@@ -83,7 +83,7 @@ export default function TextEditor({ ref, repositoryId, branch, folder, original
     setSaving(true);
     setError('');
     try {
-      const change = { repositoryId, branch, folder, name, text, original };
+      const change = { writable, repositoryId, branch, folder, name, text, original };
       const saved = manual ? await stage(change, directory.data ?? []) : await saveFile(change, controller.signal);
       if (controller.signal.aborted) return;
       if (!manual) updateCache(saved, text);
@@ -107,11 +107,11 @@ export default function TextEditor({ ref, repositoryId, branch, folder, original
         </Pressable>
         <UiText numberOfLines={1} style={[styles.title, { color: colors.text }]}>{dirty ? '● ' : ''}{original?.name ?? t.create}</UiText>
         <Pressable accessibilityRole="button" disabled={!canSave} onPress={save} style={styles.action}>
-          <UiText style={[styles.strong, { color: canSave ? colors.accent : colors.subtle }]}>{saving ? t.saving : t.save}</UiText>
+          <UiText style={[styles.strong, { color: canSave ? colors.accent : colors.subtle }]}>{!writable ? messages.readOnly : saving ? t.saving : t.save}</UiText>
         </Pressable>
       </View>
       {!original && <TextInput accessibilityLabel={t.filename} placeholder={t.filename} placeholderTextColor={colors.subtle}
-        value={name} onChangeText={value => { setName(value); setError(''); }} autoFocus editable={!saving}
+        value={name} onChangeText={value => { setName(value); setError(''); }} autoFocus editable={writable && !saving}
         autoCorrect={false} autoCapitalize="none" style={[styles.filename, { color: colors.text, borderColor: colors.line }]} />}
       <View style={[styles.toolbar, { borderColor: colors.line }]}>
         <UiText numberOfLines={2} ellipsizeMode="middle" style={[styles.path, { color: colors.muted }]}>
@@ -121,8 +121,8 @@ export default function TextEditor({ ref, repositoryId, branch, folder, original
           <UiText style={[styles.strong, { color: colors.accent }]}>{preview ? t.edit : markdown ? messages.markdownPreview : t.code}</UiText>
         </Pressable>
       </View>
-      {!!error && <View style={[styles.toolbar, { borderColor: colors.line, backgroundColor: colors.accentBg }]}>
-        <UiText accessibilityRole="alert" style={[styles.error, { color: colors.text }]}>{error}</UiText>
+      {(!writable || !!error) && <View style={[styles.toolbar, { borderColor: colors.line, backgroundColor: colors.accentBg }]}>
+        <UiText accessibilityRole="alert" style={[styles.error, { color: colors.text }]}>{writable ? error : messages.errors.forbidden}</UiText>
         <Pressable accessibilityRole="button" style={styles.action} onPress={copyDraft}>
           <UiText style={{ color: colors.accent }}>{t.copy}</UiText>
         </Pressable>
@@ -134,7 +134,7 @@ export default function TextEditor({ ref, repositoryId, branch, folder, original
         </ScrollView>
       ) : (
         <TextInput accessibilityLabel={t.body} placeholder={t.body} placeholderTextColor={colors.subtle}
-          multiline textAlignVertical="top" editable={!saving} autoFocus={!!original} value={text} onChangeText={setText}
+          multiline textAlignVertical="top" editable={writable && !saving} autoFocus={!!original} value={text} onChangeText={setText}
           autoCapitalize="none" autoCorrect={false} spellCheck={false} keyboardType="default"
           style={[styles.fill, styles.padding, styles.input, { color: colors.text, fontSize: codeFontSize, lineHeight: Math.round(codeFontSize * 1.55) }]} />
       )}

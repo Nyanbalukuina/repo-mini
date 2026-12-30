@@ -1,5 +1,4 @@
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
-import { useAuth } from '@/providers/auth-provider';
 import { statusOf, useChanges } from '@/providers/changes-provider';
 import { GithubApiError } from '@/api/github';
 import UiText from '@/components/UiText';
@@ -13,8 +12,7 @@ import FileIcon from '@/components/FileIcon';
 export default function ExplorerEntry({ entry, selected = false, onPress }: { entry?: DirectoryEntry; selected?: boolean; onPress: () => void }) {
   const { colors } = useBrowserTheme();
   const { messages } = useSettings();
-  const { saveFile } = useAuth();
-  const { items, remove, undo, manual, busy } = useChanges();
+  const { writable, items, remove, undo, manual, busy } = useChanges();
   const change = items.find(item => item.entry.path === entry?.path);
   const t = messages.changes;
 
@@ -40,7 +38,7 @@ export default function ExplorerEntry({ entry, selected = false, onPress }: { en
       accessibilityState={{ selected }}
       disabled={busy}
       onPress={change?.deleted ? () => { void undo(change).catch(showError); } : onPress}
-      onLongPress={saveFile && entry?.type === 'file' && !change?.deleted ? confirmDelete : undefined}
+      onLongPress={writable && entry?.type === 'file' && !change?.deleted ? confirmDelete : undefined}
       style={({ pressed }) => [styles.row, { borderBottomColor: colors.line, backgroundColor: selected ? colors.selected : pressed ? colors.raised : colors.background }]}
     >
       <View style={styles.iconWrap}><FileIcon entry={entry} /></View>
@@ -55,7 +53,7 @@ export default function ExplorerEntry({ entry, selected = false, onPress }: { en
   );
 
   // フォルダー、Web デモ、削除予定の行は横スワイプ対象外。
-  if (!saveFile || entry?.type !== 'file' || change?.deleted) return row;
+  if (!writable || entry?.type !== 'file' || change?.deleted) return row;
   return <Swipeable overshootRight={false} rightThreshold={38} renderRightActions={(_, __, actions) => (
     <Pressable accessibilityRole="button" disabled={busy} style={styles.delete} onPress={() => {
       actions.close();

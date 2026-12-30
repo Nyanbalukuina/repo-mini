@@ -11,6 +11,7 @@ import { useSettings } from './settings-provider';
 
 // 変更一覧は表示中の階層にかかわらずリポジトリ・ブランチ単位で共有する。
 interface Changes {
+  writable: boolean;
   items: PendingChange[];
   manual: boolean;
   busy: boolean;
@@ -58,6 +59,9 @@ export function ChangesProvider({ repository, children }: PropsWithChildren<{ re
 
   // 保存・取り消し・送信を直列化して二重操作を防止する。
   async function run<T>(work: (signal: AbortSignal) => Promise<T>) {
+    // 確認ダイアログを開いた後の権限変更も反映する。
+    const latest = cache.getQueryData<{ repositories: Repository[] }>(['github', login, 'repositories']);
+    if (!repository.writable || !latest?.repositories.some(repo => repo.githubId === repository.githubId && repo.writable)) throw new GithubApiError('Read only', 403, 'forbidden');
     if (lock.current || !userId) throw new GithubApiError('Busy', 0, 'saveFailed');
     const controller = new AbortController();
     lock.current = controller;
@@ -120,7 +124,7 @@ export function ChangesProvider({ repository, children }: PropsWithChildren<{ re
     <Button title={messages.returnToRepositories} onPress={() => router.replace('/')} />
     <Button title={messages.retry} onPress={() => setAttempt(value => value + 1)} />
   </View>;
-  return <Context.Provider value={{ items, busy, manual, stage, remove, undo,
+  return <Context.Provider value={{ writable: repository.writable, items: repository.writable ? items : [], busy, manual, stage, remove, undo,
     publish: message => run(signal => send(items, message, signal)),
   }}>{children}</Context.Provider>;
 }

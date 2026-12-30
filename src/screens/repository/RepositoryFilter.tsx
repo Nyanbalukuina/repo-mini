@@ -9,12 +9,16 @@ import { RefreshButton } from '@/components/query-feedback';
 
 // リポジトリ一覧で利用する公開範囲フィルター。
 const filters = ['all', 'private', 'public'] as const;
+const relations = ['all', 'owned', 'collaborator', 'organization'] as const;
+export type Relation = typeof relations[number];
 export type Filter = typeof filters[number];
 
 interface RepositoryFilterProps {
   repositories: Repository[];
   selectedRepositoryId: string | null;
   filter: Filter;
+  relation: Relation;
+  onRelation: (value: Relation) => void;
   count?: number;
   fetching: boolean;
   onRefresh: () => void;
@@ -23,7 +27,7 @@ interface RepositoryFilterProps {
 }
 
 // 取得済みリポジトリから選択し、公開範囲と組み合わせて絞り込む。
-export default function RepositoryFilter({ repositories, selectedRepositoryId, filter, count, fetching, onChangeRepository, onChangeFilter, onRefresh }: RepositoryFilterProps) {
+export default function RepositoryFilter({ repositories, selectedRepositoryId, filter, relation, onRelation, count, fetching, onChangeRepository, onChangeFilter, onRefresh }: RepositoryFilterProps) {
   const { colors } = useBrowserTheme();
   const { messages } = useSettings();
   const [expanded, setExpanded] = useState(false);
@@ -72,6 +76,17 @@ export default function RepositoryFilter({ repositories, selectedRepositoryId, f
           </View>
         </Pressable>
         <RefreshButton fetching={fetching} onPress={onRefresh} />
+      </View>
+      <View style={styles.filters}>
+        {relations.map(item => (
+          <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: relation === item }}
+            onPress={() => onRelation(item)} style={[styles.filter, {
+              backgroundColor: relation === item ? colors.accentBg : colors.surface,
+              borderColor: relation === item ? colors.accent : colors.line,
+            }]}>
+            <UiText style={[styles.filterText, { color: relation === item ? colors.accent : colors.muted }]}>{messages[item]}</UiText>
+          </Pressable>
+        ))}
       </View>
       <View style={styles.filters}>
         {filters.map((item) => (
@@ -138,9 +153,9 @@ const styles = StyleSheet.create({
   options: { flexGrow: 0, flexShrink: 1 },
   option: { minHeight: 48, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   optionText: { flex: 1, fontSize: 14 },
-  filters: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 7, marginTop: 10, marginBottom: 14 },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 7, marginTop: 6, marginBottom: 6 },
   count: { marginLeft: 'auto', fontSize: 13, fontWeight: '500' },
-  filter: { paddingHorizontal: 13, paddingVertical: 7, borderRadius: 9, borderWidth: 1 },
+  filter: { paddingHorizontal: 9, paddingVertical: 7, borderRadius: 9, borderWidth: 1 },
   filterText: { fontSize: 13, fontWeight: '600' },
 });
 

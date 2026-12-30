@@ -33,6 +33,9 @@ export default function RepositoryCard({ repository, onPress }: { repository: Re
         </View>
         <Icon name="forward" color={colors.subtle} size={18} />
       </View>
+      {!repository.writable && <View style={[styles.visibility, { alignSelf: 'flex-start', borderColor: colors.line }]}>
+        <UiText style={[styles.visibilityLabel, { color: colors.muted }]}>{messages.readOnly}</UiText>
+      </View>}
       <UiText style={[styles.description, { color: colors.muted }]}>{repository.description}</UiText>
       <View style={styles.cardFooter}>
         <View style={styles.metadata}>

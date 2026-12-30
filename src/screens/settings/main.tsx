@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Switch, StyleSheet, View } from 'react-native';
 import AppHeader from '@/components/AppHeader';
 import { BrowserPage, Icon, IconButton, useBrowserTheme } from '@/components/browser-ui';
 import { codeFontSizeRange, useSettings, type Language, type ThemeMode, type UiFontSize } from '@/providers/settings-provider';
+import AccessLinks from '@/screens/repository/AccessLinks';
 import CodeViewer from '@/screens/explorer/CodeViewer';
 
 // 言語名は選択中の表示言語に関係なく識別できるようにする。
@@ -42,6 +43,7 @@ export default function SettingsMain({ onBack }: { onBack: () => void }) {
               <UiText style={{ color: colors.accent }}>{messages.auth.logout}</UiText>
             </Pressable>
           </View>
+          <AccessLinks settings />
           {issue && <UiText style={{ color: colors.text }}>{messages.auth[issue]}</UiText>}
         </View>}
         {/* 既存の下書きは設定変更だけでは送信しない。 */}

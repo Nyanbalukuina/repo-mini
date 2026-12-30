@@ -1,4 +1,4 @@
-import { useAuth } from '@/providers/auth-provider';
+import { useChanges } from '@/providers/changes-provider';
 import TextEditor from './TextEditor';
 import UiText from '@/components/UiText';
 import { useSettings } from '@/providers/settings-provider';
@@ -20,6 +20,7 @@ const markdownTabs = ['preview', 'source'] as const;
 type MarkdownTab = typeof markdownTabs[number];
 
 interface SelectedFileProps {
+  revoked: boolean;
   repositoryId: string;
   branch: string;
   entry: DirectoryEntry | null;
@@ -29,7 +30,7 @@ interface SelectedFileProps {
 }
 
 // 同じモーダルで閲覧と編集を切り替え、Android の戻る操作も確認の対象にする。
-export default function SelectedFile({ repositoryId, branch, folder, entry, onSaved, onClose }: SelectedFileProps) {
+export default function SelectedFile({ revoked, repositoryId, branch, folder, entry, onSaved, onClose }: SelectedFileProps) {
   const [draft, setDraft] = useState<string | null>(entry ? null : '');
   const editor = useRef<{ close: () => void }>(null);
   return (
@@ -39,8 +40,8 @@ export default function SelectedFile({ repositoryId, branch, folder, entry, onSa
         <BrowserPage>
           {draft !== null ? (
             <TextEditor ref={editor} repositoryId={repositoryId} branch={branch} folder={folder} original={entry} initial={draft}
-              onCancel={() => { if (entry) setDraft(null); else onClose(); }}
-              onSaved={saved => { onSaved(saved); setDraft(null); }} />
+              onCancel={() => { if (entry && !revoked) setDraft(null); else onClose(); }}
+              onSaved={saved => { if (revoked) return onClose(); onSaved(saved); setDraft(null); }} />
           ) : entry && (
             <FileContents repositoryId={repositoryId} branch={branch} entry={entry} onClose={onClose} onEdit={setDraft} />
           )}
@@ -56,7 +57,7 @@ function FileContents({ repositoryId, branch, entry, onClose, onEdit }: Pick<Sel
 }) {
   const { colors } = useBrowserTheme();
   const { messages } = useSettings();
-  const { saveFile } = useAuth();
+  const { writable } = useChanges();
   const contentQuery = useFileContent(repositoryId, branch, entry);
   const isMarkdown = /\.(?:md|markdown)$/i.test(entry.name);
   const [mode, setMode] = useState<MarkdownTab>('preview');
@@ -124,7 +125,7 @@ function FileContents({ repositoryId, branch, entry, onClose, onEdit }: Pick<Sel
       <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.line }]}>
         <FileIcon entry={entry} />
         <UiText style={[styles.name, { color: colors.text }]} numberOfLines={1} ellipsizeMode="tail">{entry.name}</UiText>
-        {saveFile && content !== undefined && <Pressable accessibilityRole="button" hitSlop={8} onPress={() => onEdit(content)}>
+        {writable && content !== undefined && <Pressable accessibilityRole="button" hitSlop={8} onPress={() => onEdit(content)}>
           <UiText style={{ color: colors.accent, fontWeight: '600' }}>{messages.editor.edit}</UiText>
         </Pressable>}
         <IconButton name="close" label={messages.closeFile} onPress={onClose} />

@@ -1,6 +1,9 @@
 // GitHub REST APIが返すリポジトリ情報のうち、一覧取得で利用するフィールド。
 export interface GithubRepository {
   id: number;
+  permissions?: { pull?: boolean; push?: boolean };
+  archived?: boolean;
+  disabled?: boolean;
   full_name: string;
   name: string;
   owner: {
@@ -24,6 +27,10 @@ export interface GithubInstallationRepositoriesResponse {
 
 // APIから取得した情報を画面で扱うための共通型。
 export interface Repository {
+  owned: boolean;
+  collaborator: boolean;
+  organization: boolean;
+  writable: boolean;
   githubId: number;
   id: string;
   owner: string;

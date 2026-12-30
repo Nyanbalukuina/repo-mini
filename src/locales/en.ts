@@ -32,6 +32,13 @@ export const en = {
   decreaseCodeFontSize: 'Decrease code text size',
   increaseCodeFontSize: 'Increase code text size',
   back: 'Back',
+  // リポジトリの関係とアクセス管理。
+  owned: 'Mine', collaborator: 'Collaborating', organization: 'Organizations', readOnly: 'Read only',
+  resetFilters: 'Clear filters', manageAccess: 'Manage repository access',
+  installApp: 'Install RepoMini on GitHub',
+  installHint: 'Choose an account and repositories on GitHub, then return to RepoMini.',
+  accessHint: 'No accessible repositories. Add repositories on GitHub or ask the owner or organization administrator for access.',
+  linkError: 'Could not open GitHub.',
   all: 'All',
   private: 'Private',
   public: 'Public',

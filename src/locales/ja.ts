@@ -34,6 +34,13 @@ export const ja: Messages = {
   decreaseCodeFontSize: 'コード文字サイズを小さくする',
   increaseCodeFontSize: 'コード文字サイズを大きくする',
   back: '戻る',
+  // リポジトリの関係とアクセス管理。
+  owned: '自分', collaborator: '共同開発', organization: '組織', readOnly: '閲覧のみ',
+  resetFilters: '絞り込みを解除', manageAccess: 'リポジトリのアクセス管理',
+  installApp: 'GitHubでRepoMiniをインストール',
+  installHint: 'GitHubでインストール先とリポジトリを選択し、アプリに戻ってください。',
+  accessHint: '閲覧できるリポジトリがありません。GitHubで対象を追加してください。変更できない場合は所有者または組織管理者に依頼してください。',
+  linkError: 'GitHubを開けませんでした。',
   all: 'すべて',
   private: '非公開',
   public: '公開',
