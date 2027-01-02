@@ -3,7 +3,8 @@ import { createContext, useContext, useEffect, useRef, useState, type PropsWithC
 import { router } from 'expo-router';
 import { ActivityIndicator, Button, View } from 'react-native';
 import { readChanges, writeChanges } from '@/api/change-storage';
-import { GithubApiError, validFilename, type FileChange } from '@/api/github';
+import { checkTarget, parentOf, planAction } from '@/api/file-actions';
+import { GithubApiError, type FileChange } from '@/api/github';
 import type { DirectoryEntry, PendingChange, Repository } from '@/api/types';
 import UiText from '@/components/UiText';
 import { useAuth } from './auth-provider';
@@ -15,6 +16,7 @@ interface Changes {
   items: PendingChange[];
   manual: boolean;
   busy: boolean;
+  organize: (folder: string, name: string, entries: DirectoryEntry[], original?: DirectoryEntry) => Promise<void>;
   stage: (change: FileChange, entries: DirectoryEntry[]) => Promise<DirectoryEntry>;
   remove: (entry: DirectoryEntry) => Promise<void>;
   undo: (item: PendingChange) => Promise<void>;
@@ -29,7 +31,7 @@ export function useChanges() {
 
 // 元の SHA がない項目は新規作成。編集後の削除を戻す場合は編集済みの状態へ戻す。
 export function statusOf(item: PendingChange) {
-  return item.deleted ? 'D' : item.entry.sha ? 'M' : 'A';
+  return item.deleted ? 'D' : item.source ? 'R' : item.entry.sha ? 'M' : 'A';
 }
 
 // リポジトリを切り替える際は前の保存内容を混在させない。
@@ -78,12 +80,10 @@ export function ChangesProvider({ repository, children }: PropsWithChildren<{ re
   function stage({ name, text, original, folder }: FileChange, entries: DirectoryEntry[]) {
     return run(async () => {
       const path = original?.path ?? (folder ? folder + '/' + name : name);
-      if (!original && !validFilename(name)) throw new GithubApiError('Invalid name', 400, 'invalidName');
-      if (!original && (items.some(item => item.entry.path === path) || entries.some(entry => entry.path === path))) {
-        throw new GithubApiError('Duplicate', 422, 'duplicate');
-      }
+      if (!original) checkTarget(folder, name, entries, items);
+      const source = items.find(item => item.entry.path === path)?.source;
       const entry: DirectoryEntry = { name, path, type: 'file', sha: original?.sha ?? '', size: new TextEncoder().encode(text).length };
-      await replace([...items.filter(item => item.entry.path !== path), { entry, text, deleted: false }]);
+      await replace([...items.filter(item => item.entry.path !== path), { entry, source, text, deleted: false }]);
       return entry;
     });
   }
@@ -100,11 +100,21 @@ export function ChangesProvider({ repository, children }: PropsWithChildren<{ re
     }
   }
 
+  // 自動コミットでも移動元と移動先は同時に反映する。
+  function organize(folder: string, name: string, entries: DirectoryEntry[], original?: DirectoryEntry) {
+    return run(async signal => {
+      const next = planAction(items, folder, name, entries, original);
+      if (manual) return replace(next);
+      const target = next[0].entry.path;
+      await send(next, original ? 'Move ' + original.path + ' to ' + target : 'Create ' + target, signal);
+    });
+  }
+
   // 未送信の追加を削除した場合は、GitHub に削除を要求せず追加自体を取り消す。
   function remove(entry: DirectoryEntry) {
     return run(async signal => {
       const previous = items.find(item => item.entry.path === entry.path);
-      const deleted = { entry, text: previous?.text, deleted: true };
+      const deleted = { entry, source: previous?.source, text: previous?.text, deleted: true };
       if (!manual) return send([deleted], 'Delete ' + entry.path, signal);
       const rest = items.filter(item => item.entry.path !== entry.path);
       await replace(entry.sha ? [...rest, deleted] : rest);
@@ -113,7 +123,10 @@ export function ChangesProvider({ repository, children }: PropsWithChildren<{ re
   function undo(item: PendingChange) {
     return run(async () => {
       const rest = items.filter(row => row.entry.path !== item.entry.path);
-      if (item.deleted && item.text !== undefined) rest.push({ ...item, deleted: false });
+      if (item.folderMarker && rest.some(row => row.entry.path.startsWith(parentOf(item.entry.path) + '/'))) {
+        throw new GithubApiError('Folder in use', 409, 'folderInUse');
+      }
+      if (item.deleted && (item.source || item.text !== undefined)) rest.push({ ...item, deleted: false });
       await replace(rest);
     });
   }
@@ -124,7 +137,7 @@ export function ChangesProvider({ repository, children }: PropsWithChildren<{ re
     <Button title={messages.returnToRepositories} onPress={() => router.replace('/')} />
     <Button title={messages.retry} onPress={() => setAttempt(value => value + 1)} />
   </View>;
-  return <Context.Provider value={{ writable: repository.writable, items: repository.writable ? items : [], busy, manual, stage, remove, undo,
+  return <Context.Provider value={{ writable: repository.writable, items: repository.writable ? items : [], busy, manual, organize, stage, remove, undo,
     publish: message => run(signal => send(items, message, signal)),
   }}>{children}</Context.Provider>;
 }

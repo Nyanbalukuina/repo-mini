@@ -9,7 +9,7 @@ import { Icon, useBrowserTheme } from '@/components/browser-ui';
 import FileIcon from '@/components/FileIcon';
 
 // ファイル、フォルダー、親階層への移動項目を同じスタイルで表示する。
-export default function ExplorerEntry({ entry, selected = false, onPress }: { entry?: DirectoryEntry; selected?: boolean; onPress: () => void }) {
+export default function ExplorerEntry({ entry, selected = false, onRename, onActions, onPress }: { onRename?: () => void; onActions?: () => void; entry?: DirectoryEntry; selected?: boolean; onPress: () => void }) {
   const { colors } = useBrowserTheme();
   const { messages } = useSettings();
   const { writable, items, remove, undo, manual, busy } = useChanges();
@@ -38,7 +38,7 @@ export default function ExplorerEntry({ entry, selected = false, onPress }: { en
       accessibilityState={{ selected }}
       disabled={busy}
       onPress={change?.deleted ? () => { void undo(change).catch(showError); } : onPress}
-      onLongPress={writable && entry?.type === 'file' && !change?.deleted ? confirmDelete : undefined}
+      onLongPress={writable && entry?.type === 'file' && !change?.deleted ? onActions : undefined}
       style={({ pressed }) => [styles.row, { borderBottomColor: colors.line, backgroundColor: selected ? colors.selected : pressed ? colors.raised : colors.background }]}
     >
       <View style={styles.iconWrap}><FileIcon entry={entry} /></View>
@@ -49,25 +49,37 @@ export default function ExplorerEntry({ entry, selected = false, onPress }: { en
       ) : (
         <UiText style={[styles.size, { color: colors.subtle }]}>{entry.size < 1024 ? entry.size + ' B' : (entry.size / 1024).toFixed(1) + ' KB'}</UiText>
       )}
+      {writable && entry?.type === 'file' && !change?.deleted && (
+        <Pressable accessibilityRole="button" accessibilityLabel={messages.files.actions + ' ' + entry.name}
+          disabled={busy} onPress={onActions} style={{ minWidth: 38, minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
+          <Icon name="more" color={colors.accent} />
+        </Pressable>
+      )}
     </Pressable>
   );
 
   // フォルダー、Web デモ、削除予定の行は横スワイプ対象外。
   if (!writable || entry?.type !== 'file' || change?.deleted) return row;
-  return <Swipeable overshootRight={false} rightThreshold={38} renderRightActions={(_, __, actions) => (
-    <Pressable accessibilityRole="button" disabled={busy} style={styles.delete} onPress={() => {
+  // スワイプは操作ボタンを出すだけにして、確定にはタップを必要とする。
+  return <Swipeable overshootLeft={false} overshootRight={false} leftThreshold={36} rightThreshold={36}
+    renderLeftActions={(_, __, actions) => (
+      <Pressable accessibilityRole="button" accessibilityLabel={messages.files.rename} disabled={busy}
+        style={[styles.swipe, { backgroundColor: '#1768B8' }]} onPress={() => { actions.close(); onRename?.(); }}>
+        <Icon name="rename" color="#FFFFFF" size={23} />
+      </Pressable>
+    )} renderRightActions={(_, __, actions) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={t.delete} disabled={busy} style={styles.swipe} onPress={() => {
       actions.close();
       confirmDelete();
     }}>
-      <UiText style={styles.deleteLabel}>{t.delete}</UiText>
+      <Icon name="trash" color="#FFFFFF" size={23} />
     </Pressable>
   )}>{row}</Swipeable>;
 }
 
 // ファイル一覧の各行に適用するスタイル。
 const styles = StyleSheet.create({
-  delete: { minWidth: 82, alignItems: 'center', justifyContent: 'center', backgroundColor: '#C72E40' },
-  deleteLabel: { fontWeight: '700', color: '#FFF' },
+  swipe: { minWidth: 72, alignItems: 'center', justifyContent: 'center', backgroundColor: '#C72E40' },
   deleted: { textDecorationLine: 'line-through' },
   status: { fontWeight: '700', fontSize: 13 },
   row: { minHeight: 55, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: 5 },

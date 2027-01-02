@@ -42,11 +42,11 @@ export default function ChangeBar({ repository }: { repository: Repository }) {
       try {
         await undo(item);
         setError('');
-        if (items.length === 1 && !(item.deleted && item.text !== undefined)) {
+        if (items.length === 1 && !(item.deleted && (item.source || item.text !== undefined))) {
           setOpen(false);
           setMessage('');
         }
-      } catch { setError(messages.errors.localStorage); }
+      } catch (reason) { setError(messages.errors[reason instanceof GithubApiError && reason.code ? reason.code : 'localStorage']); }
     }
     if (item.deleted) return void apply();
     Alert.alert(t.undo, item.entry.path + '\n' + t.undoHint, [
@@ -73,7 +73,7 @@ export default function ChangeBar({ repository }: { repository: Repository }) {
               <UiText selectable style={{ color: colors.muted }}>{repository.id} · {repository.default_branch}</UiText>
               {items.map(item => <View key={item.entry.path} style={[styles.file, { borderColor: colors.line }]}>
                 <UiText style={[styles.bold, { color: colors.muted }]}>{statusOf(item)}</UiText>
-                <UiText style={[styles.flex, { color: colors.text }]}>{item.entry.path}</UiText>
+                <UiText style={[styles.flex, { color: colors.text }]}>{item.source ? item.source.path + ' → ' : ''}{item.entry.path}</UiText>
                 <Pressable accessibilityRole="button" disabled={busy} onPress={() => revert(item)} hitSlop={8}>
                   <UiText style={{ color: colors.accent }}>{item.deleted ? t.restore : t.undo}</UiText>
                 </Pressable>

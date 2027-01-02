@@ -1,4 +1,3 @@
-import { useChanges } from '@/providers/changes-provider';
 import UiText from '@/components/UiText';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { DirectoryEntry, Repository } from '@/api/types';
@@ -21,13 +20,7 @@ interface ExplorerHeaderProps {
 export default function ExplorerHeader({ repository, segments, entries, fetching, onCreate, onRefresh, onOpenDirectory, onBack }: ExplorerHeaderProps) {
   const { colors } = useBrowserTheme();
   const { messages } = useSettings();
-  // 新規ファイルを含めた表示中の項目数を示す。
-  const { items } = useChanges();
-  const paths = new Set(entries?.map(entry => entry.path));
-  for (const { entry } of items) {
-    if (entry.path.split('/').slice(0, -1).join('/') === segments.join('/')) paths.add(entry.path);
-  }
-  const itemCount = entries ? paths.size : undefined;
+  const itemCount = entries?.length;
   return (
     <>
       <View style={styles.repositoryRow}>
@@ -37,9 +30,9 @@ export default function ExplorerHeader({ repository, segments, entries, fetching
           <Icon name="branch" color={colors.accent} size={16} />
           <UiText style={[styles.branchLabel, { color: colors.accent }]} numberOfLines={1}>{repository.default_branch}</UiText>
         </View>
-        {/* 閲覧中のフォルダーで新しいテキストファイルを作成する。 */}
-        {onCreate && <Pressable accessibilityRole="button" accessibilityLabel={messages.editor.create} onPress={onCreate} hitSlop={6}>
-          <UiText style={{ color: colors.accent, fontSize: 26 }}>＋</UiText>
+        {/* 閲覧中のフォルダーでファイル・フォルダー作成メニューを開く。 */}
+        {onCreate && <Pressable accessibilityRole="button" accessibilityLabel={messages.files.add} onPress={onCreate} hitSlop={6}>
+          <Icon name="plus" color={colors.accent} size={26} />
         </Pressable>}
         <RefreshButton fetching={fetching} onPress={onRefresh} />
       </View>
@@ -52,14 +45,7 @@ export default function ExplorerHeader({ repository, segments, entries, fetching
           {segments.map((segment, index) => {
             const isLast = index === segments.length - 1;
             const segmentPath = segments.slice(0, index + 1).join('/');
-            // 新規ファイルを含めた表示中の項目数を示す。
-  const { items } = useChanges();
-  const paths = new Set(entries?.map(entry => entry.path));
-  for (const { entry } of items) {
-    if (entry.path.split('/').slice(0, -1).join('/') === segments.join('/')) paths.add(entry.path);
-  }
-  const itemCount = entries ? paths.size : undefined;
-  return (
+            return (
               <View key={segmentPath} style={styles.crumb}>
                 <Icon name="forward" color={colors.subtle} size={15} />
                 <Pressable accessibilityRole="button" onPress={() => onOpenDirectory(segmentPath)}>

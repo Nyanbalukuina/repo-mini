@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useChanges } from '@/providers/changes-provider';
 import { useAuth } from '@/providers/auth-provider';
 import { fetchDirectory, fetchFileContent, fetchRepositories } from './github';
+import { directoryRows, isLocalFolder } from './file-actions';
 import type { DirectoryEntry } from './types';
 
 // アカウントと Web デモを区別し、一覧のキャッシュは画面間で共有する。
@@ -27,11 +28,16 @@ export function useRepositories() {
 // リポジトリ一覧で確認できた既定ブランチのフォルダーだけを取得する。
 export function useDirectory(repositoryId: string, branch: string, path: string) {
   const { login, reader } = useAuth();
-  return useQuery({
+  const { items } = useChanges();
+  const local = isLocalFolder(items, path);
+  const query = useQuery({
     queryKey: ['github', login ?? null, 'directory', repositoryId, branch, path],
     queryFn: ({ signal }) => fetchDirectory(repositoryId, branch, path, reader?.(signal)),
-    enabled: (!reader || !!login) && !!repositoryId && !!branch,
+    enabled: !local && (!reader || !!login) && !!repositoryId && !!branch,
   });
+  // コミット前のフォルダーは GitHub に問い合わせない。
+  if (local) return { data: directoryRows([], items, path), isPending: false, isFetching: false, isSuccess: true, error: null, refetch: () => {} };
+  return { ...query, data: query.data && directoryRows(query.data, items, path) };
 }
 
 // 更新されたファイルは SHA の変化で再取得し、本文を開くまでは通信しない。

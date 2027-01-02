@@ -1,4 +1,5 @@
 import { ChangesProvider } from '@/providers/changes-provider';
+import FileActions from './FileActions';
 import ChangeBar from './ChangeBar';
 import { useAuth } from '@/providers/auth-provider';
 import UiText from '@/components/UiText';
@@ -38,12 +39,8 @@ export default function ExplorerMain({ repositoryId, path, onChangePath, onExit,
     ? { ...opened, writable: !revoked && !!current?.writable }
     : revoked ? undefined : current;
   const writable = !!saveFile && repository?.writable;
-  const directoryQuery = useDirectory(revoked ? '' : repositoryId ?? '', repository?.default_branch ?? '', path);
   const [selectedFile, setSelectedFile] = useState<DirectoryEntry | null>(null);
   const segments = path ? path.split('/') : [];
-
-  // 現在のフォルダーの一覧を取得する。
-  const entries = directoryQuery.data ?? [];
 
   // 階層の変更時はファイル選択を初期化する。
   function openDirectory(nextPath: string) {
@@ -86,22 +83,9 @@ export default function ExplorerMain({ repositoryId, path, onChangePath, onExit,
     <BrowserPage>
       <AppHeader onOpenSettings={onOpenSettings} />
       <ChangesProvider key={JSON.stringify([userId, repository.githubId, repository.default_branch])} repository={repository}>
-        <ExplorerHeader onCreate={writable ? () => {
-          setSelectedFile(null);
-          setOpened(repository);
-        } : undefined} repository={repository} segments={segments} entries={directoryQuery.data} fetching={directoryQuery.isFetching} onRefresh={() => { void directoryQuery.refetch(); }} onOpenDirectory={openDirectory} onBack={goBack} />
-        {writable && <ChangeBar repository={repository} />}
-        <ExplorerList
-          folder={path}
-          entries={entries}
-          selectedPath={opened ? selectedFile?.path : undefined}
-          pending={directoryQuery.isPending}
-          error={directoryQuery.error}
-          showEmpty={directoryQuery.isSuccess}
-          onOpenParent={segments.length > 0 ? goBack : undefined}
-          onSelectEntry={selectEntry}
-          onRefresh={() => { void directoryQuery.refetch(); }}
-        />
+        <DirectoryPane repository={repository} path={path} revoked={revoked} selectedPath={opened ? selectedFile?.path : undefined}
+          onCreate={writable ? () => { setSelectedFile(null); setOpened(repository); } : undefined}
+          onOpenDirectory={openDirectory} onBack={goBack} onSelect={selectEntry} />
         {opened && <SelectedFile revoked={revoked} repositoryId={repository.id} branch={repository.default_branch} folder={path}
           entry={selectedFile} onSaved={setSelectedFile} onClose={() => setOpened(null)} />}
       </ChangesProvider>
@@ -115,3 +99,24 @@ const styles = StyleSheet.create({
   empty: { marginTop: 40, textAlign: 'center', fontSize: 13 },
 });
 
+
+// 端末の変更を含む同じ一覧をヘッダー・各行・移動先選択で共有する。
+function DirectoryPane({ repository, path, revoked, selectedPath, onCreate, onOpenDirectory, onBack, onSelect }: {
+  repository: Repository; path: string; revoked: boolean; selectedPath?: string; onCreate?: () => void;
+  onOpenDirectory: (path: string) => void; onBack: () => void; onSelect: (entry: DirectoryEntry) => void;
+}) {
+  const query = useDirectory(revoked ? '' : repository.id, repository.default_branch, path);
+  const [action, setAction] = useState<{ entry?: DirectoryEntry; rename?: boolean } | null>(null);
+  const refresh = () => { void query.refetch(); };
+  return <>
+    <ExplorerHeader repository={repository} segments={path ? path.split('/') : []} entries={query.data}
+      fetching={query.isFetching} onRefresh={refresh} onBack={onBack} onOpenDirectory={onOpenDirectory}
+      onCreate={onCreate && query.isSuccess ? () => setAction({}) : undefined} />
+    {onCreate && <ChangeBar repository={repository} />}
+    <ExplorerList entries={query.data ?? []} selectedPath={selectedPath} pending={query.isPending} error={query.error}
+      showEmpty={query.isSuccess} onOpenParent={path ? onBack : undefined} onSelectEntry={onSelect}
+      onActions={(entry, rename) => setAction({ entry, rename })} onRefresh={refresh} />
+    {action && onCreate && <FileActions repository={repository} folder={path} entry={action.entry} rename={action.rename}
+      onCreate={onCreate} onClose={() => setAction(null)} />}
+  </>;
+}

@@ -66,6 +66,13 @@ export const en = {
   retry: 'Retry',
   refresh: 'Refresh',
   refreshing: 'Refreshing',
+  // ファイル操作と移動先の選択。
+  files: {
+    shortRename: 'Rename', shortFile: 'File', shortFolder: 'Folder',
+    add: 'Add', folder: 'New folder', name: 'Folder name', actions: 'File actions',
+    rename: 'Rename', move: 'Move', destination: 'Choose destination', here: 'Move here',
+    create: 'Create', hint: 'A .gitkeep file will be added so Git can track the empty folder.',
+  },
   // テキスト編集と保存時の案内。
   editor: {
     copy: 'Copy text', copied: 'Text copied', copyFailed: 'Select the text and copy it manually.',
@@ -89,9 +96,10 @@ export const en = {
     localStorage: 'Cannot access local changes. Check free space and draft size.',
     batchConflict: 'Changes detected on GitHub. Local edits are intact. Refresh and review the affected file.',
     cleanup: 'Published to GitHub but local cleanup failed. Check the history before retrying.',
-    invalidName: 'Enter a file name without a folder path or slash.',
+    folderInUse: 'Discard changes inside this folder first.',
+    invalidName: 'Enter a valid name without a path or slash.',
     conflict: 'The file changed or was deleted on GitHub. Copy your edits, refresh the folder and open the latest version.',
-    duplicate: 'A file with this name already exists. Choose a different name.',
+    duplicate: 'A file or folder with this name already exists. Choose a different name.',
     saveFailed: 'Save failed. Check the name, write permissions and branch protection.',
     saveUnknown: 'Could not confirm the save. Check the GitHub commit history before retrying.',
     network: 'Connection failed. Check your network and retry.',

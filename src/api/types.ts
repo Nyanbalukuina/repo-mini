@@ -44,6 +44,9 @@ export interface Repository {
 
 // 削除を取り消した時に編集内容も戻せるよう、本文と削除予定を別々に保持する。
 export interface PendingChange {
+  // 移動前のファイルと新規フォルダーの印を端末にも保存する。
+  source?: DirectoryEntry;
+  folderMarker?: boolean;
   entry: DirectoryEntry;
   text?: string;
   deleted: boolean;

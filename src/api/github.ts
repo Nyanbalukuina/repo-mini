@@ -4,7 +4,7 @@ import { mockGithubFetch, MOCK_INSTALLATION_ID } from './mock-github-fetch';
 import type { DirectoryEntry, GithubRepository, Repository } from './types';
 
 // APIエラーの種類を保持し、画面側で現在の言語に合わせて案内する。
-type GithubApiErrorCode = 'localStorage' | 'batchConflict' | 'cleanup' | 'conflict' | 'duplicate' | 'saveFailed' | 'invalidName' | 'saveUnknown'
+type GithubApiErrorCode = 'folderInUse' | 'localStorage' | 'batchConflict' | 'cleanup' | 'conflict' | 'duplicate' | 'saveFailed' | 'invalidName' | 'saveUnknown'
   | 'network' | 'unauthorized' | 'forbidden' | 'rateLimit' | 'unsupported' | 'invalidContents'
   | 'repositoriesFetchFailed' | 'repositoriesResponseInvalid' | 'repositoryOrBranchNotFound' | 'folderNotFound' | 'fileNotFound';
 

@@ -1,4 +1,5 @@
 import { GithubApiError, transport } from './github';
+import { isLocalFolder, parentOf } from './file-actions';
 import type { PendingChange, Repository } from './types';
 
 type TreeItem = { path: string; mode: string; type: string; sha: string };
@@ -52,6 +53,8 @@ export function createCommitter(access: string) {
         }
         const item = items.find(child => child.path === name);
         if (index === parts.length - 1) return item;
+        // 新規フォルダーの配下だけは親ツリーが存在しなくても作成できる。
+        if (!item && isLocalFolder(changes, parts.slice(0, index + 1).join('/'))) return undefined;
         if (item?.type !== 'tree') throw new CommitConflict(path);
         sha = item.sha;
       }
@@ -59,10 +62,20 @@ export function createCommitter(access: string) {
 
     // 新規は未存在、更新・削除は元の SHA と一致する通常ファイルだけを許可する。
     const tree = [];
-    for (const { entry, deleted, text } of changes) {
-      const previous = await lookup(entry.path);
+    for (const { entry, deleted, text, source, folderMarker } of changes) {
+      if (folderMarker && await lookup(parentOf(entry.path))) throw new CommitConflict(parentOf(entry.path));
+      const previous = await lookup(source?.path ?? entry.path);
+      // 移動は削除と追加を一つのツリーにまとめ、未編集ならバイナリも元の blob を使う。
+      if (source && !deleted && await lookup(entry.path)) throw new CommitConflict(entry.path);
       if (entry.sha ? previous?.sha !== entry.sha : !!previous) throw new CommitConflict(entry.path);
       if (previous && (previous.type !== 'blob' || !['100644', '100755'].includes(previous.mode))) throw new CommitConflict(entry.path);
+      if (source) {
+        if (!previous || previous.sha !== source.sha) throw new CommitConflict(source.path);
+        tree.push({ path: source.path, mode: previous.mode, type: 'blob', sha: null });
+        if (!deleted) tree.push({ path: entry.path, mode: previous.mode, type: 'blob',
+          ...(text === undefined ? { sha: previous.sha } : { content: text }) });
+        continue;
+      }
       if (deleted ? !previous : typeof text !== 'string') throw new CommitConflict(entry.path);
       tree.push({ path: entry.path, mode: previous?.mode ?? '100644', type: 'blob', ...(deleted ? { sha: null } : { content: text }) });
     }

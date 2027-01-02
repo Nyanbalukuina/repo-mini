@@ -68,6 +68,13 @@ export const ja: Messages = {
   retry: '再試行',
   refresh: '一覧を更新',
   refreshing: '一覧を更新中',
+  // ファイル操作と移動先の選択。
+  files: {
+    shortRename: '変更', shortFile: 'ファイル', shortFolder: 'フォルダ',
+    add: '新規作成', folder: '新規フォルダー', name: 'フォルダー名', actions: 'ファイル操作',
+    rename: '名前を変更', move: '移動', destination: '移動先を選択', here: 'ここに移動',
+    create: '作成', hint: '空のフォルダーをGitで管理するため .gitkeep を追加します。',
+  },
   // テキスト編集と保存時の案内。
   editor: {
     copy: '本文をコピー', copied: '本文をコピーしました', copyFailed: '本文を選択して手動でコピーしてください。',
@@ -91,9 +98,10 @@ export const ja: Messages = {
     localStorage: '端末の変更データを読み書きできません。空き容量と保存サイズを確認してください。',
     batchConflict: 'GitHubで変更がありました。端末の変更は残っています。一覧を更新し、該当ファイルを確認してください。',
     cleanup: 'GitHubへの反映は完了しましたが、端末の変更を消去できませんでした。再送せず履歴を確認してください。',
-    invalidName: 'フォルダー名やスラッシュを含めず、ファイル名を入力してください。',
+    folderInUse: 'フォルダー内の変更を先に取り消してください。',
+    invalidName: 'パスやスラッシュを含まない有効な名前を入力してください。',
     conflict: 'GitHub上で変更または削除されました。入力内容をコピーし、一覧を更新して最新版を開いてください。',
-    duplicate: '同名のファイルがあります。別の名前を入力してください。',
+    duplicate: '同名のファイルまたはフォルダーがあります。別の名前を入力してください。',
     saveFailed: '保存できませんでした。ファイル名、書き込み権限、ブランチ保護を確認してください。',
     saveUnknown: '保存結果を確認できません。再試行前にGitHubのコミット履歴を確認してください。',
     network: '通信に失敗しました。接続を確認して再試行してください。',

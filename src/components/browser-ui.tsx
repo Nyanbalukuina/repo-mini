@@ -25,6 +25,14 @@ export function useBrowserTheme() {
 
 // 外部フォントに依存しないシンプルなSVGアイコンを使用する。
 const icons = {
+  // ファイル操作の線幅と座標を既存アイコンに合わせる。
+  rename: '<path d="m4 15 12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1zM14 5l5 5M14 21h7"/>',
+  trash: '<path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/>',
+  move: '<path d="M11 20H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v2M11 16h11m-4-4 4 4-4 4"/>',
+  folderPlus: '<path d="M4 20a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2zM9 13h6m-3-3v6"/>',
+  filePlus: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 14h6m-3-3v6"/>',
+  more: '<path stroke-width="3.5" d="M5 12h.01M12 12h.01M19 12h.01"/>',
+  plus: '<path d="M4 12h16M12 4v16"/>',
   repository: '<path d="M5 3h12a2 2 0 0 1 2 2v15H7a3 3 0 0 1-3-3V5a2 2 0 0 1 1-2Z"/><path d="M4 16h15M8 3v13M10 7h5"/>',
   refresh: '<path d="M20 8a8.5 8.5 0 1 0 .2 7.3M20 3v5h-5"/>',
   back: '<path d="m14.5 5-7 7 7 7"/>',
